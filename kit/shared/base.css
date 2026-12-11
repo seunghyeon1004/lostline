@@ -1,0 +1,78 @@
+/* Lostline shared base styles (desks and Lostline). Plain CSS, no external fonts. */
+:root {
+  --brand: #1f2937;
+  --ink: #17202a;
+  --muted: #55606e;
+  --line: #d9dee5;
+  --paper: #ffffff;
+  --wash: #f4f5f2;
+  --ok: #166534;
+  --bad: #b42318;
+  --radius: 10px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--wash);
+}
+a { color: var(--brand); }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.site-header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 24px; background: var(--brand); color: #fff;
+}
+.site-header .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: .01em; }
+.site-header .header-note { opacity: .85; font-size: .9rem; }
+.demo-banner { margin: 0; padding: 8px 24px; background: #fff7d6; border-bottom: 1px solid #ecd98a; font-size: .9rem; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.3rem; margin: 0 0 12px; }
+.lede { font-size: 1.08rem; max-width: 62ch; color: var(--muted); }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 16px 0 0; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+.summary { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.summary dt { font-weight: 600; } .summary dd { margin: 0; }
+.field-row { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; min-width: 180px; flex: 1; }
+.field[hidden], [hidden] { display: none !important; }
+label { font-weight: 600; font-size: .95rem; }
+input, select, textarea {
+  font: inherit; color: inherit; padding: 9px 10px; border: 1px solid #b9c0ca; border-radius: 8px; background: #fff; min-height: 42px;
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 14px 14px; }
+legend { font-weight: 700; padding: 0 4px; }
+.choice-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.choice-row input { min-height: auto; }
+.choice-row label { font-weight: 400; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+button {
+  font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 10px 16px; min-height: 44px;
+  border: 1px solid var(--brand); background: var(--brand); color: #fff;
+}
+button.secondary { background: #fff; color: var(--brand); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.note { color: var(--muted); font-size: .93rem; }
+.field-error { color: var(--bad); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 700; }
+.question { font-size: 1.1rem; font-weight: 700; }
+.matches { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.match { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; }
+.match .ref { font: .85rem ui-monospace, Menlo, monospace; color: var(--muted); }
+.match button { justify-self: start; margin-top: 6px; }
+.code { font: 700 1.8rem ui-monospace, Menlo, monospace; letter-spacing: .05em; margin: 0 0 8px; }
+.receipt { border-left: 4px solid var(--ok); padding-left: 14px; }
+.site-footer { max-width: 1080px; margin: 0 auto; padding: 8px 24px 40px; color: var(--muted); font-size: .9rem; }
+.return-window main { max-width: 640px; }
+@media (max-width: 640px) {
+  main { padding: 14px; }
+  .site-header, .demo-banner { padding-left: 14px; padding-right: 14px; }
+  h1 { font-size: 1.6rem; }
+  .facts, .summary { grid-template-columns: 1fr; }
+}

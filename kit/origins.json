@@ -1,0 +1,16 @@
+{
+  "local": {
+    "lostline": "http://localhost:8700",
+    "calder_airport": "http://127.0.0.1:8701",
+    "calder_metro": "http://127.0.0.1:8702",
+    "riverside_stadium": "http://127.0.0.1:8703",
+    "bluecab": "http://127.0.0.1:8704"
+  },
+  "prod": {
+    "lostline": "https://lostline.vercel.app",
+    "calder_airport": "https://calder-airport-lost.vercel.app",
+    "calder_metro": "https://calder-metro-lost.vercel.app",
+    "riverside_stadium": "https://riverside-stadium-lost.vercel.app",
+    "bluecab": "https://bluecab-lost.vercel.app"
+  }
+}

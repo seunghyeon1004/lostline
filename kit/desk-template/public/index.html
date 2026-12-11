@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{name}} | Port Calder (fictional demo)</title>
+  <meta name="description" content="{{name}}: search found items, prove an item is yours and book its return. Fictional demo desk in the fictional city of Port Calder.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/desk-page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body style="--brand: {{theme}}">
+  <header class="site-header">
+    <span class="brand">{{operator}}</span>
+    <span class="header-note">Lost property desk</span>
+  </header>
+  <p class="demo-banner">Fictional demo: Port Calder and everything on this page are invented. Do not use real personal details.</p>
+  <main>
+    <section class="intro" aria-labelledby="desk-title">
+      <h1 id="desk-title">{{name}}</h1>
+      <p class="lede">We keep what people leave in {{zones_text}}. To keep items safe from false claims, we never publish what we hold: search for your item, then answer a question only the owner can answer.</p>
+      <dl class="facts">
+        <dt>Open</dt><dd id="fact-hours">{{hours}}</dd>
+        <dt>Where</dt><dd id="fact-location">{{location}}</dd>
+        <dt>Phone</dt><dd id="fact-phone">{{phone}}</dd>
+        <dt>We keep items for</dt><dd id="fact-holding">{{holding_days}} days</dd>
+        <dt>Courier</dt><dd id="fact-courier">{{courier_text}}</dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="search-title">
+      <h2 id="search-title">Did we find it?</h2>
+      <form id="search-form" novalidate>
+        <div class="field-row">
+          <div class="field"><label for="category">What did you lose?</label><select id="category" name="category"></select></div>
+          <div class="field"><label for="colour">Main colour</label><select id="colour" name="colour"></select></div>
+          <div class="field"><label for="zone">Where</label><select id="zone" name="zone"></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label for="lost_from">Lost from</label><input id="lost_from" name="lost_from" type="date" required></div>
+          <div class="field"><label for="lost_to">Lost until</label><input id="lost_to" name="lost_to" type="date"></div>
+        </div>
+        <div class="actions"><button type="submit">Search found items</button></div>
+      </form>
+      <div id="search-results" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" id="verify-panel" aria-labelledby="verify-title" hidden>
+      <h2 id="verify-title">Prove it is yours</h2>
+      <form id="verify-form" novalidate>
+        <input type="hidden" id="verify-item" name="item_ref">
+        <p class="question" id="verify-question"></p>
+        <div class="field"><label for="answer">Your answer</label><input id="answer" name="answer" maxlength="200" autocomplete="off" required></div>
+        <p class="note">The desk checks your answer on its own server. After 3 wrong answers the item is locked for 15 minutes.</p>
+        <div class="actions"><button type="submit">Check my answer</button></div>
+      </form>
+      <div id="verify-result" aria-live="polite"></div>
+      <div id="return-panel"></div>
+    </section>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the {{short}} desk assistant</h2>
+      <p>It can search what we found and check your answer. It cannot see the items' details.</p>
+      <p class="assistant-note">Your messages and this desk's search results go to the AI provider you choose in the settings below. Your key stays in this browser.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Agent network: <code>{{network_url}}</code>. Other agent sites, such as <a href="{{lostline_url}}">Lostline</a>, can ask this desk for you after you agree.</p>
+    <p>Fictional demo for the Open Agentic Web Challenge. Source: <a href="https://github.com/seunghyeon1004/lostline">github.com/seunghyeon1004/lostline</a> (MIT).</p>
+  </footer>
+</body>
+</html>

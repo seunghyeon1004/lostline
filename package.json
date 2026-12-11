@@ -5,7 +5,9 @@
   "description": "Lost and found across independent desks, with no platform in the middle. An open agentic web site.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "data": "node data/generate-inventory.mjs",
     "build:local": "node kit/build-all.mjs --env local",
@@ -13,5 +15,8 @@
     "dev": "node tools/dev-server.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "node tests/e2e/run-flow.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
   }
 }

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lostline: lost and found across Port Calder, with no platform in the middle</title>
+  <meta name="description" content="Describe what you lost once. Lostline's agent asks each lost-property desk on your route, on its own site, after you agree. Fictional demo city.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/lostline-page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">Lostline</span>
+    <span class="header-note">Lost and found across independent desks. No platform in the middle.</span>
+  </header>
+  <p class="demo-banner">Fictional demo: Port Calder, its desks and every item are invented. Do not type real personal details.</p>
+  <main class="lostline">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Lost something on the way through Port Calder?</h1>
+      <p class="lede">It could be at the airport, the metro, the stadium or a cab. Each desk keeps its own records and cannot publish them, or anyone could claim your bag. Describe it once. Lostline's assistant asks each desk on your route, on that desk's own site, only after you agree. You prove it is yours to the desk itself, and you give your phone number only to the desk that has your item.</p>
+    </section>
+
+    <div class="layout">
+      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Lostline</h2>
+        <p class="assistant-note">Runs in your browser with your own AI key (Connect with OpenRouter or Otari, or paste a key in AI model settings). Your messages, and the desks' coarse answers, go to the AI provider you choose. Each desk is contacted only after you agree on a card.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the report and the desks' own pages.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel" aria-labelledby="report-title">
+          <h2 id="report-title">Your report</h2>
+          <form id="report-form" novalidate>
+            <div class="field-row">
+              <div class="field"><label for="category">What</label><select id="category" name="category"></select></div>
+              <div class="field"><label for="colour">Colour</label><select id="colour" name="colour"></select></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label for="lost_from">Lost from</label><input id="lost_from" name="lost_from" type="date"></div>
+              <div class="field"><label for="lost_to">Until</label><input id="lost_to" name="lost_to" type="date"></div>
+            </div>
+            <fieldset>
+              <legend>Your route</legend>
+              <div id="route-options"></div>
+            </fieldset>
+            <div class="field"><label for="places">Places (optional)</label><input id="places" name="places" maxlength="200" placeholder="Line 2, North Stand"></div>
+            <p class="note">No name, phone or email here. You give those only to the desk that has your item, on its own page.</p>
+            <div class="actions"><button type="submit" class="secondary">Save report</button></div>
+            <p id="report-message" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="desks-title">
+          <h2 id="desks-title">Desks on your route</h2>
+          <ul id="desk-list" class="desk-list"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="receipts-title">
+          <h2 id="receipts-title">Returns booked</h2>
+          <ul id="receipt-list" class="receipt-list"><li class="empty note">None yet.</li></ul>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel trace" aria-labelledby="trace-title">
+      <h2 id="trace-title">What left your browser</h2>
+      <p class="note">Read from the runtime's own trace, not from the AI's words.</p>
+      <dl class="counters">
+        <div><dt>Desk sites contacted</dt><dd id="count-contacted">0</dd></div>
+        <div><dt>Desks you declined</dt><dd id="count-declined">0</dd></div>
+        <div><dt>Your name, phone or email sent through any agent</dt><dd id="count-personal">Never</dd></div>
+        <div><dt>Model calls go to</dt><dd id="router-host">your provider, once set</dd></div>
+      </dl>
+      <ol id="trace-list" class="trace-list" aria-live="polite"></ol>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Agent network: <code>{{network_url}}</code>, callable by other agent sites. Desks: {{desk_hosts}}.</p>
+    <p>Fictional demo for the Open Agentic Web Challenge. Source and the "publish your own desk" kit: <a href="https://github.com/seunghyeon1004/lostline">github.com/seunghyeon1004/lostline</a> (MIT).</p>
+  </footer>
+</body>
+</html>

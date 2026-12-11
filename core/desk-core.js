@@ -332,7 +332,7 @@ export function checkClaimToken(secret, itemRef, token, now) {
  * :return: The result for the caller. It never contains the expected answer.
  */
 export function verifyOwnership(inventory, args, env) {
-  const itemRef = String(args?.item_ref || "").trim().toUpperCase();
+  const itemRef = String(args?.item_ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
   const answer = String(args?.answer || "");
   const item = inventory.find(entry => entry.id === itemRef);
   if (!item) {
@@ -421,7 +421,7 @@ export function pickupSlots(desk, now) {
  * :return: {ok: true, item, slot} or a refusal with field.
  */
 export function checkReturn(inventory, desk, args, env) {
-  const itemRef = String(args?.item_ref || "").trim().toUpperCase();
+  const itemRef = String(args?.item_ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
   const item = inventory.find(entry => entry.id === itemRef);
   if (!item) {
     return { ok: false, reason: "No item with that reference at this desk.", field: "item_ref" };
