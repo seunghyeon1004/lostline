@@ -6,6 +6,7 @@
 // Then it checks each desk with check_partner.mjs from Lostline's origin.
 //
 // Needs: `npx vercel login` done on this machine. Usage: node tools/deploy-vercel.mjs
+// DESK_SECRET is set once per desk project and kept on later deploys.
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -45,8 +46,11 @@ async function deployAll({ setSecrets }) {
   for (const site of sites) {
     await vercel(["link", "--yes", "--project", site.project], { cwd: site.dir });
     if (setSecrets && site.desk) {
-      await vercel(["env", "rm", "DESK_SECRET", "production", "--yes"], { cwd: site.dir }).catch(() => {});
-      await vercel(["env", "add", "DESK_SECRET", "production"], { cwd: site.dir, input: randomBytes(32).toString("base64url") });
+      // Set DESK_SECRET only when the project has none, so a redeploy keeps live tokens valid.
+      const { stdout: envList } = await vercel(["env", "ls"], { cwd: site.dir });
+      if (!/\bDESK_SECRET\b/.test(envList)) {
+        await vercel(["env", "add", "DESK_SECRET", "production"], { cwd: site.dir, input: randomBytes(32).toString("base64url") });
+      }
     }
     const { stdout, stderr } = await vercel(["deploy", "--prod", "--yes"], { cwd: site.dir });
     const url = (stdout.match(/https:\/\/\S+\.vercel\.app/g) || []).at(-1);
