@@ -148,8 +148,14 @@ export class LostlinePage {
    * places on that desk's own patch. Never a name, phone, email or free text.
    */
   static searchRequest(report, desk) {
-    const words = new Set(report.places.flatMap(p => p.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1)));
-    const zones = desk.zones.filter(z => z.toLowerCase().split(/[^a-z0-9]+/).some(w => w.length > 1 && words.has(w)));
+    // A place names a zone when every word of the place is in the zone's name, so
+    // "Line 2" picks "Line 2 trains" and not "Line 1 trains".
+    const wordsOf = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const zones = desk.zones.filter(z => report.places.some(p => {
+      const placeWords = wordsOf(p);
+      const zoneWords = new Set(wordsOf(z));
+      return placeWords.length > 0 && placeWords.every(w => zoneWords.has(w));
+    }));
     let text = `SEARCH category=${report.category}`;
     if (report.colours.length) text += ` colours=${report.colours.join(",")}`;
     text += ` from=${report.lost_from} to=${report.lost_to}`;

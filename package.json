@@ -14,7 +14,8 @@
     "build:prod": "node kit/build-all.mjs --env prod",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
-    "test:e2e": "node tests/e2e/run-flow.mjs"
+    "test:e2e": "node tests/e2e/run-flow.mjs",
+    "test:real": "node tests/e2e/run-real.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
