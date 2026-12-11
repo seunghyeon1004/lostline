@@ -1,0 +1,887 @@
+{
+ "desk": "calder_airport",
+ "fictional": true,
+ "items": [
+  {
+   "id": "AIR-T4S6",
+   "category": "backpack",
+   "colours": [
+    "blue",
+    "grey"
+   ],
+   "days_ago": 1,
+   "zone": "Arrivals hall",
+   "question": "What hangs on the zip?",
+   "accept": [
+    [
+     "carabiner",
+     "clip"
+    ],
+    [
+     "red"
+    ]
+   ],
+   "decoys": [
+    "whistle",
+    "bear",
+    "tag"
+   ],
+   "details": "blue and grey backpack; what hangs on the zip: red carabiner.",
+   "demo": "confusable"
+  },
+  {
+   "id": "AIR-WRZH",
+   "category": "suitcase",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 3,
+   "zone": "Terminal 2",
+   "question": "Which sticker is on the side?",
+   "accept": [
+    [
+     "lighthouse"
+    ]
+   ],
+   "decoys": [
+    "penguin",
+    "cactus"
+   ],
+   "details": "silver suitcase; which sticker is on the side: a lighthouse sticker."
+  },
+  {
+   "id": "AIR-8UR5",
+   "category": "water bottle",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 16,
+   "zone": "Arrivals hall",
+   "question": "What is written or printed on it?",
+   "accept": [
+    [
+     "marathon",
+     "run",
+     "race"
+    ]
+   ],
+   "decoys": [
+    "name",
+    "whale"
+   ],
+   "details": "silver water bottle; what is written or printed on it: a fun-run logo."
+  },
+  {
+   "id": "AIR-SWWZ",
+   "category": "wallet",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 18,
+   "zone": "Airport rail platform",
+   "question": "Which loyalty card is inside?",
+   "accept": [
+    [
+     "gym",
+     "fitness"
+    ]
+   ],
+   "decoys": [
+    "library",
+    "coffee",
+    "cinema"
+   ],
+   "details": "blue wallet; which loyalty card is inside: a gym membership card."
+  },
+  {
+   "id": "AIR-QUM6",
+   "category": "backpack",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 10,
+   "zone": "Arrivals hall",
+   "question": "What is in the front pocket?",
+   "accept": [
+    [
+     "banana",
+     "fruit"
+    ]
+   ],
+   "decoys": [
+    "charger",
+    "sunglasses",
+    "notebook"
+   ],
+   "details": "blue backpack; what is in the front pocket: a banana."
+  },
+  {
+   "id": "AIR-VT9G",
+   "category": "phone",
+   "colours": [
+    "white"
+   ],
+   "days_ago": 9,
+   "zone": "Terminal 2",
+   "question": "What is on the lock screen?",
+   "accept": [
+    [
+     "cat",
+     "kitten"
+    ]
+   ],
+   "decoys": [
+    "dog",
+    "beach",
+    "mountain"
+   ],
+   "details": "white phone; what is on the lock screen: a photo of a cat."
+  },
+  {
+   "id": "AIR-7SBX",
+   "category": "suitcase",
+   "colours": [
+    "black"
+   ],
+   "days_ago": 14,
+   "zone": "Arrivals hall",
+   "question": "Which sticker is on the side?",
+   "accept": [
+    [
+     "penguin"
+    ]
+   ],
+   "decoys": [
+    "lighthouse",
+    "cactus"
+   ],
+   "details": "black suitcase; which sticker is on the side: a penguin sticker."
+  },
+  {
+   "id": "AIR-XM66",
+   "category": "phone",
+   "colours": [
+    "silver",
+    "blue"
+   ],
+   "days_ago": 3,
+   "zone": "Airport rail platform",
+   "question": "What is special about the case?",
+   "accept": [
+    [
+     "crack",
+     "cracked"
+    ]
+   ],
+   "decoys": [
+    "glitter",
+    "slot"
+   ],
+   "details": "silver and blue phone; what is special about the case: a cracked corner on the case."
+  },
+  {
+   "id": "AIR-LN65",
+   "category": "scarf",
+   "colours": [
+    "green",
+    "red"
+   ],
+   "days_ago": 16,
+   "zone": "Airport rail platform",
+   "question": "What pattern is on the scarf?",
+   "accept": [
+    [
+     "stripe",
+     "striped",
+     "stripes"
+    ]
+   ],
+   "decoys": [
+    "tartan",
+    "dots"
+   ],
+   "details": "green and red scarf; what pattern is on the scarf: stripes."
+  },
+  {
+   "id": "AIR-G49L",
+   "category": "glasses",
+   "colours": [
+    "brown"
+   ],
+   "days_ago": 11,
+   "zone": "Terminal 2",
+   "question": "What is the glasses case like?",
+   "accept": [
+    [
+     "no",
+     "none",
+     "without"
+    ]
+   ],
+   "decoys": [
+    "hard",
+    "pouch"
+   ],
+   "details": "brown glasses; what is the glasses case like: no case."
+  },
+  {
+   "id": "AIR-JT8C",
+   "category": "backpack",
+   "colours": [
+    "red"
+   ],
+   "days_ago": 3,
+   "zone": "Airport rail platform",
+   "question": "What is in the front pocket?",
+   "accept": [
+    [
+     "notebook",
+     "journal"
+    ]
+   ],
+   "decoys": [
+    "charger",
+    "sunglasses",
+    "banana"
+   ],
+   "details": "red backpack; what is in the front pocket: a spiral notebook."
+  },
+  {
+   "id": "AIR-928K",
+   "category": "toy",
+   "colours": [
+    "yellow"
+   ],
+   "days_ago": 6,
+   "zone": "Security lanes",
+   "question": "What kind of toy is it?",
+   "accept": [
+    [
+     "rabbit",
+     "bunny"
+    ]
+   ],
+   "decoys": [
+    "dinosaur",
+    "robot"
+   ],
+   "details": "yellow toy; what kind of toy is it: a plush rabbit."
+  },
+  {
+   "id": "AIR-K8S7",
+   "category": "handbag",
+   "colours": [
+    "black",
+    "brown"
+   ],
+   "days_ago": 23,
+   "zone": "Terminal 2",
+   "question": "What colour is the lining?",
+   "accept": [
+    [
+     "floral",
+     "flower",
+     "flowers"
+    ]
+   ],
+   "decoys": [
+    "leopard",
+    "orange"
+   ],
+   "details": "black and brown handbag; what colour is the lining: floral lining."
+  },
+  {
+   "id": "AIR-8L26",
+   "category": "id card",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 2,
+   "zone": "Airport rail platform",
+   "question": "Which organisation issued the card?",
+   "accept": [
+    [
+     "university",
+     "college",
+     "student"
+    ]
+   ],
+   "decoys": [
+    "hospital",
+    "library"
+   ],
+   "details": "blue id card; which organisation issued the card: a student card."
+  },
+  {
+   "id": "AIR-J24W",
+   "category": "backpack",
+   "colours": [
+    "grey"
+   ],
+   "days_ago": 20,
+   "zone": "Airport rail platform",
+   "question": "What hangs on the zip?",
+   "accept": [
+    [
+     "tag",
+     "luggage"
+    ],
+    [
+     "leather"
+    ]
+   ],
+   "decoys": [
+    "whistle",
+    "carabiner",
+    "bear"
+   ],
+   "details": "grey backpack; what hangs on the zip: leather luggage tag."
+  },
+  {
+   "id": "AIR-PT6X",
+   "category": "handbag",
+   "colours": [
+    "beige"
+   ],
+   "days_ago": 2,
+   "zone": "Terminal 1",
+   "question": "What colour is the lining?",
+   "accept": [
+    [
+     "orange"
+    ]
+   ],
+   "decoys": [
+    "leopard",
+    "floral"
+   ],
+   "details": "beige handbag; what colour is the lining: plain orange lining."
+  },
+  {
+   "id": "AIR-VU8Y",
+   "category": "laptop",
+   "colours": [
+    "black",
+    "grey"
+   ],
+   "days_ago": 25,
+   "zone": "Security lanes",
+   "question": "What is on the lid?",
+   "accept": [
+    [
+     "sticker",
+     "stickers"
+    ],
+    [
+     "planet",
+     "planets",
+     "space"
+    ]
+   ],
+   "decoys": [
+    "scratch",
+    "felt"
+   ],
+   "details": "black and grey laptop; what is on the lid: planet stickers."
+  },
+  {
+   "id": "AIR-DPF3",
+   "category": "jacket",
+   "colours": [
+    "yellow"
+   ],
+   "days_ago": 9,
+   "zone": "Arrivals hall",
+   "question": "What badge is pinned on it?",
+   "accept": [
+    [
+     "rocket"
+    ]
+   ],
+   "decoys": [
+    "heart",
+    "star"
+   ],
+   "details": "yellow jacket; what badge is pinned on it: a rocket pin badge."
+  },
+  {
+   "id": "AIR-CYEX",
+   "category": "id card",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 10,
+   "zone": "Security lanes",
+   "question": "Which organisation issued the card?",
+   "accept": [
+    [
+     "library"
+    ]
+   ],
+   "decoys": [
+    "student",
+    "hospital"
+   ],
+   "details": "blue id card; which organisation issued the card: a library card."
+  },
+  {
+   "id": "AIR-VQD8",
+   "category": "water bottle",
+   "colours": [
+    "green"
+   ],
+   "days_ago": 18,
+   "zone": "Arrivals hall",
+   "question": "What is written or printed on it?",
+   "accept": [
+    [
+     "whale"
+    ]
+   ],
+   "decoys": [
+    "marathon",
+    "name"
+   ],
+   "details": "green water bottle; what is written or printed on it: a whale print."
+  },
+  {
+   "id": "AIR-V355",
+   "category": "suitcase",
+   "colours": [
+    "silver",
+    "purple"
+   ],
+   "days_ago": 11,
+   "zone": "Security lanes",
+   "question": "Which sticker is on the side?",
+   "accept": [
+    [
+     "penguin"
+    ]
+   ],
+   "decoys": [
+    "lighthouse",
+    "cactus"
+   ],
+   "details": "silver and purple suitcase; which sticker is on the side: a penguin sticker."
+  },
+  {
+   "id": "AIR-8WKT",
+   "category": "umbrella",
+   "colours": [
+    "black"
+   ],
+   "days_ago": 10,
+   "zone": "Security lanes",
+   "question": "What does the handle look like?",
+   "accept": [
+    [
+     "wood",
+     "wooden"
+    ]
+   ],
+   "decoys": [
+    "duck",
+    "rubber"
+   ],
+   "details": "black umbrella; what does the handle look like: a curved wooden handle."
+  },
+  {
+   "id": "AIR-V7TV",
+   "category": "jacket",
+   "colours": [
+    "beige"
+   ],
+   "days_ago": 16,
+   "zone": "Terminal 1",
+   "question": "What badge is pinned on it?",
+   "accept": [
+    [
+     "rocket"
+    ]
+   ],
+   "decoys": [
+    "heart",
+    "star"
+   ],
+   "details": "beige jacket; what badge is pinned on it: a rocket pin badge."
+  },
+  {
+   "id": "AIR-9B45",
+   "category": "jacket",
+   "colours": [
+    "black"
+   ],
+   "days_ago": 21,
+   "zone": "Arrivals hall",
+   "question": "What badge is pinned on it?",
+   "accept": [
+    [
+     "rocket"
+    ]
+   ],
+   "decoys": [
+    "heart",
+    "star"
+   ],
+   "details": "black jacket; what badge is pinned on it: a rocket pin badge."
+  },
+  {
+   "id": "AIR-J7ZA",
+   "category": "keys",
+   "colours": [
+    "gold"
+   ],
+   "days_ago": 25,
+   "zone": "Airport rail platform",
+   "question": "What is on the key ring?",
+   "accept": [
+    [
+     "dice",
+     "die"
+    ]
+   ],
+   "decoys": [
+    "opener",
+    "torch",
+    "anchor"
+   ],
+   "details": "gold keys; what is on the key ring: a red dice."
+  },
+  {
+   "id": "AIR-AWWJ",
+   "category": "id card",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 2,
+   "zone": "Terminal 2",
+   "question": "Which organisation issued the card?",
+   "accept": [
+    [
+     "hospital",
+     "clinic"
+    ]
+   ],
+   "decoys": [
+    "student",
+    "library"
+   ],
+   "details": "blue id card; which organisation issued the card: a hospital staff card."
+  },
+  {
+   "id": "AIR-MSCG",
+   "category": "scarf",
+   "colours": [
+    "blue"
+   ],
+   "days_ago": 6,
+   "zone": "Terminal 2",
+   "question": "What pattern is on the scarf?",
+   "accept": [
+    [
+     "check",
+     "checked",
+     "tartan",
+     "plaid"
+    ]
+   ],
+   "decoys": [
+    "stripes",
+    "dots"
+   ],
+   "details": "blue scarf; what pattern is on the scarf: a checked pattern."
+  },
+  {
+   "id": "AIR-LZAF",
+   "category": "scarf",
+   "colours": [
+    "green"
+   ],
+   "days_ago": 21,
+   "zone": "Airport rail platform",
+   "question": "What pattern is on the scarf?",
+   "accept": [
+    [
+     "dots",
+     "dot",
+     "spots",
+     "polka"
+    ]
+   ],
+   "decoys": [
+    "tartan",
+    "stripes"
+   ],
+   "details": "green scarf; what pattern is on the scarf: polka dots."
+  },
+  {
+   "id": "AIR-9L8U",
+   "category": "suitcase",
+   "colours": [
+    "purple",
+    "silver"
+   ],
+   "days_ago": 16,
+   "zone": "Arrivals hall",
+   "question": "Which sticker is on the side?",
+   "accept": [
+    [
+     "lighthouse"
+    ]
+   ],
+   "decoys": [
+    "penguin",
+    "cactus"
+   ],
+   "details": "purple and silver suitcase; which sticker is on the side: a lighthouse sticker."
+  },
+  {
+   "id": "AIR-5MY2",
+   "category": "wallet",
+   "colours": [
+    "brown"
+   ],
+   "days_ago": 6,
+   "zone": "Security lanes",
+   "question": "Which loyalty card is inside?",
+   "accept": [
+    [
+     "gym",
+     "fitness"
+    ]
+   ],
+   "decoys": [
+    "library",
+    "coffee",
+    "cinema"
+   ],
+   "details": "brown wallet; which loyalty card is inside: a gym membership card."
+  },
+  {
+   "id": "AIR-7B2A",
+   "category": "phone",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 19,
+   "zone": "Terminal 2",
+   "question": "What is special about the case?",
+   "accept": [
+    [
+     "wallet",
+     "card"
+    ],
+    [
+     "slot",
+     "pocket",
+     "holder"
+    ]
+   ],
+   "decoys": [
+    "glitter",
+    "crack"
+   ],
+   "details": "silver phone; what is special about the case: a card slot on the back."
+  },
+  {
+   "id": "AIR-WJPZ",
+   "category": "phone",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 27,
+   "zone": "Arrivals hall",
+   "question": "What is on the lock screen?",
+   "accept": [
+    [
+     "cat",
+     "kitten"
+    ]
+   ],
+   "decoys": [
+    "dog",
+    "beach",
+    "mountain"
+   ],
+   "details": "silver phone; what is on the lock screen: a photo of a cat."
+  },
+  {
+   "id": "AIR-KVCJ",
+   "category": "water bottle",
+   "colours": [
+    "orange"
+   ],
+   "days_ago": 23,
+   "zone": "Arrivals hall",
+   "question": "What is written or printed on it?",
+   "accept": [
+    [
+     "marathon",
+     "run",
+     "race"
+    ]
+   ],
+   "decoys": [
+    "name",
+    "whale"
+   ],
+   "details": "orange water bottle; what is written or printed on it: a fun-run logo."
+  },
+  {
+   "id": "AIR-RQB6",
+   "category": "suitcase",
+   "colours": [
+    "red",
+    "purple"
+   ],
+   "days_ago": 12,
+   "zone": "Security lanes",
+   "question": "What is tied to the handle?",
+   "accept": [
+    [
+     "pompom",
+     "pom"
+    ]
+   ],
+   "decoys": [
+    "ribbon",
+    "strap"
+   ],
+   "details": "red and purple suitcase; what is tied to the handle: yellow pompom."
+  },
+  {
+   "id": "AIR-LMYD",
+   "category": "water bottle",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 13,
+   "zone": "Terminal 1",
+   "question": "What is written or printed on it?",
+   "accept": [
+    [
+     "name",
+     "written"
+    ]
+   ],
+   "decoys": [
+    "marathon",
+    "whale"
+   ],
+   "details": "silver water bottle; what is written or printed on it: a hand-written first name."
+  },
+  {
+   "id": "AIR-6SWX",
+   "category": "laptop",
+   "colours": [
+    "silver"
+   ],
+   "days_ago": 8,
+   "zone": "Terminal 1",
+   "question": "What is on the lid?",
+   "accept": [
+    [
+     "sleeve",
+     "case"
+    ],
+    [
+     "felt"
+    ]
+   ],
+   "decoys": [
+    "planets",
+    "scratch"
+   ],
+   "details": "silver laptop; what is on the lid: a felt sleeve."
+  },
+  {
+   "id": "AIR-ZY6K",
+   "category": "laptop",
+   "colours": [
+    "silver",
+    "black"
+   ],
+   "days_ago": 21,
+   "zone": "Security lanes",
+   "question": "What is on the lid?",
+   "accept": [
+    [
+     "sleeve",
+     "case"
+    ],
+    [
+     "felt"
+    ]
+   ],
+   "decoys": [
+    "planets",
+    "scratch"
+   ],
+   "details": "silver and black laptop; what is on the lid: a felt sleeve."
+  },
+  {
+   "id": "AIR-7XER",
+   "category": "jacket",
+   "colours": [
+    "yellow"
+   ],
+   "days_ago": 23,
+   "zone": "Terminal 1",
+   "question": "What badge is pinned on it?",
+   "accept": [
+    [
+     "heart"
+    ]
+   ],
+   "decoys": [
+    "rocket",
+    "star"
+   ],
+   "details": "yellow jacket; what badge is pinned on it: a heart pin badge."
+  },
+  {
+   "id": "AIR-HU2Q",
+   "category": "wallet",
+   "colours": [
+    "brown"
+   ],
+   "days_ago": 16,
+   "zone": "Terminal 2",
+   "question": "Which loyalty card is inside?",
+   "accept": [
+    [
+     "library"
+    ]
+   ],
+   "decoys": [
+    "coffee",
+    "gym",
+    "cinema"
+   ],
+   "details": "brown wallet; which loyalty card is inside: a Port Calder library card."
+  },
+  {
+   "id": "AIR-E6UC",
+   "category": "laptop",
+   "colours": [
+    "silver",
+    "black"
+   ],
+   "days_ago": 4,
+   "zone": "Security lanes",
+   "question": "What is on the lid?",
+   "accept": [
+    [
+     "scratch",
+     "scratched"
+    ]
+   ],
+   "decoys": [
+    "planets",
+    "felt"
+   ],
+   "details": "silver and black laptop; what is on the lid: a long scratch."
+  }
+ ]
+}

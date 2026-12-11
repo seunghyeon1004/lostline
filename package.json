@@ -1,0 +1,17 @@
+{
+  "name": "lostline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lost and found across independent desks, with no platform in the middle. An open agentic web site.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "data": "node data/generate-inventory.mjs",
+    "build:local": "node kit/build-all.mjs --env local",
+    "build:prod": "node kit/build-all.mjs --env prod",
+    "dev": "node tools/dev-server.mjs",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/run-flow.mjs"
+  }
+}

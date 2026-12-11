@@ -1,0 +1,70 @@
+{
+  "city": "Port Calder",
+  "note": "Fictional city, fictional operators, fictional demo data.",
+  "desks": [
+    {
+      "id": "calder_airport",
+      "network": "calder_airport_desk",
+      "project": "calder-airport-lost",
+      "prefix": "AIR",
+      "name": "Port Calder Airport Lost Property",
+      "short": "Airport",
+      "operator": "Port Calder Airport",
+      "zones": ["Terminal 1", "Terminal 2", "Arrivals hall", "Security lanes", "Airport rail platform"],
+      "hours": { "days": [0, 1, 2, 3, 4, 5, 6], "open": "07:00", "close": "21:00", "text": "Every day, 07:00 to 21:00" },
+      "holding_days": 60,
+      "phone": "+1 555 0100 210",
+      "courier": "Courier to a Port Calder address (next working day)",
+      "location": "Arrivals hall, level 0, next to the taxi rank exit",
+      "theme": "#14532d"
+    },
+    {
+      "id": "calder_metro",
+      "network": "calder_metro_desk",
+      "project": "calder-metro-lost",
+      "prefix": "MET",
+      "name": "Calder Metro Lost Property Office",
+      "short": "Metro",
+      "operator": "Calder Metro",
+      "zones": ["Line 1 trains", "Line 2 trains", "Central Station", "Harbour Station", "Stadium Station", "Airport Station"],
+      "hours": { "days": [1, 2, 3, 4, 5, 6], "open": "08:00", "close": "19:00", "text": "Monday to Saturday, 08:00 to 19:00" },
+      "holding_days": 30,
+      "phone": "+1 555 0100 330",
+      "courier": null,
+      "location": "Central Station, upper concourse, door C4",
+      "theme": "#7c2d12"
+    },
+    {
+      "id": "riverside_stadium",
+      "network": "riverside_stadium_desk",
+      "project": "riverside-stadium-lost",
+      "prefix": "STA",
+      "name": "Riverside Stadium Guest Services",
+      "short": "Stadium",
+      "operator": "Riverside Stadium",
+      "zones": ["North Stand", "South Stand", "East concourse", "Fan shop", "Car park"],
+      "hours": { "days": [0, 3, 4, 5, 6], "open": "10:00", "close": "18:00", "text": "Wednesday to Sunday, 10:00 to 18:00" },
+      "holding_days": 28,
+      "phone": "+1 555 0100 440",
+      "courier": "Courier to a Port Calder address (two working days)",
+      "location": "Gate 3, Guest Services window",
+      "theme": "#1e3a8a"
+    },
+    {
+      "id": "bluecab",
+      "network": "bluecab_desk",
+      "project": "bluecab-lost",
+      "prefix": "CAB",
+      "name": "Blue Cab Co-op Lost Property",
+      "short": "Blue Cab",
+      "operator": "Blue Cab Co-op",
+      "zones": ["Airport rank", "City centre rank", "Stadium rank", "Booked rides"],
+      "hours": { "days": [0, 1, 2, 3, 4, 5, 6], "open": "09:00", "close": "17:00", "text": "Every day, 09:00 to 17:00" },
+      "holding_days": 21,
+      "phone": "+1 555 0100 550",
+      "courier": "Driver drop-off in Port Calder (same or next day)",
+      "location": "Co-op office, 14 Dockside Row",
+      "theme": "#0e7490"
+    }
+  ]
+}
