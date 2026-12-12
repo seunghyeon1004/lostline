@@ -107,22 +107,20 @@ function front(user, results, before, tools, after) {
   const lower = user.toLowerCase();
   // 1. A new lost-item report.
   if (/\blost\b/.test(lower) && !ITEM.test(user)) {
-    if (results.length === 0) return call("report_writer", { request: user });
-    const writer = results[0];
-    const listed = /desks_to_ask: (\[.*\])/s.exec(writer);
-    if (!listed) return answer(`I could not save the report: ${writer}`);
-    const desks = JSON.parse(listed[1]);
-    const askedAlready = after.some(m => m.role === "assistant" && (m.tool_calls || []).some(t => t.function.name.endsWith("_desk")));
-    if (!askedAlready) {
-      return { toolCalls: desks.filter(d => tools.includes(d.tool)).map(d => ({ name: d.tool, arguments: { request: d.request } })) };
+    if (results.length === 0) {
+      const category = ["backpack", "suitcase", "phone", "umbrella", "wallet", "keys"].find(c => lower.includes(c)) || "backpack";
+      const colours = ["blue", "black", "red", "green", "grey", "silver"].filter(c => lower.includes(c));
+      const when = lower.includes("today") ? "today" : "yesterday";
+      return call("website_search_desks", { category, colours, when, owner_words: user });
     }
+    const searched = parseResult(results[0]);
+    if (!searched?.ok) return answer(`I could not save the report: ${results[0].slice(0, 300)}`);
     const lines = [];
-    for (const raw of results.slice(1)) {
-      const t = raw;
-      for (const m of t.matchAll(/MATCH (\S+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^\n"]+)/g)) {
+    for (const entry of searched.answers) {
+      for (const m of entry.answer.matchAll(/MATCH (\S+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^\n"]+)/g)) {
         lines.push(`- ${m[2].trim()} (${m[1]}), found ${m[3].trim()} at ${m[4].trim()}. Question: ${m[5].trim()}`);
       }
-      if (/declined/i.test(t)) lines.push("- One desk was not contacted: you declined.");
+      if (entry.status === "declined") lines.push(`- ${entry.desk} was not contacted: you declined.`);
     }
     if (!lines.length) return answer("No desk on your route has a matching item yet.");
     return answer(`Here is what the desks found:\n${lines.join("\n")}\nIf one is yours, answer its question in your own words.`);

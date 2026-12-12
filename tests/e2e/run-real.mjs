@@ -104,8 +104,11 @@ async function oneRun(index) {
     await page.goto(`${origins.lostline}/`, { waitUntil: "load" });
     await page.waitForFunction(() => /ready/i.test(document.querySelector("#assistant-status")?.textContent || ""), null, { timeout: 30000 });
     const found = await turn("I lost my blue backpack yesterday between the airport and the stadium. I took the metro, Line 2.");
-    const contacted = Number(await page.textContent("#count-contacted"));
-    step("report: desks asked after consent", contacted >= 1, `${contacted} desk sites contacted`);
+    const called = await page.evaluate(() => [...new Set(window.__nsweb.trace.events.filter(e => e.kind === "remote_call" && e.phase === "start").map(e => e.peerOrigin))]);
+    const onRoute = [origins.calder_airport, origins.calder_metro, origins.riverside_stadium].map(o => new URL(o).host);
+    const offRoute = new URL(origins.bluecab).host;
+    step("report: every on-route desk searched (airport, metro, stadium)", onRoute.every(h => called.includes(h)), called.join(", "));
+    step("report: the off-route cab desk never contacted", !called.includes(offRoute) && !deskRequests.some(r => r.url.startsWith(origins.bluecab)), "");
     const listed = /MET-E82M/.test(found);
     step("matches: the metro desk's blue backpack is listed", listed, found.replace(/\s+/g, " "));
     const verified = await turn("The one at the metro desk, MET-E82M. My answer to its question: a small brass whistle hangs on the zip.");
