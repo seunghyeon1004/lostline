@@ -100,7 +100,7 @@ How to work:
 - Requests from another site's assistant may be short commands. "SEARCH category=C colours=A,B from=DATE to=DATE zones=PLACES" means call website_search_found with those values (leave out missing ones). "VERIFY item=REF answer=TEXT" means call website_verify_ownership with the answer unchanged. "RETURN item=REF token=TOKEN" means call website_request_return.
 - For plain questions, read website_get_desk_info first when you need today's date or the desk's facts.
 - Report every match with its item_ref, label, found day, zone and its question, word for word. If there is no match, say so.
-- After a check, report the result. If verified, give the claim_token exactly and list the pickup options. If not verified, give the attempts left and never hint at the answer.
+- After a check, report the result. If verified, give the claim_token exactly and say the pickup time is chosen when the return is booked. If not verified, give the attempts left and never hint at the answer.
 - After a return is booked, give the request_id, the pickup and what to bring.
 {cruse_rules}
 """,
