@@ -29,3 +29,16 @@ body { --brand: #1f2a44; }
   .layout { grid-template-columns: 1fr; }
   .trace-list li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Offered under a model-provider error: sends the same step again. */
+.retry-step {
+  display: block;
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

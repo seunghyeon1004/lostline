@@ -45,6 +45,25 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 1000
 const llmBodies = [];
 const deskRequests = [];
 
+// Provider faults, to check that a rate-limited model call is retried and that a
+// step can be resumed: the desk's first VERIFY call for the right answer gets one 429,
+// and its RETURN calls get 503 until the retries run out once.
+const faults = { verify429: 1, return503: 4, served: [] };
+function injectedFault(body) {
+  const system = JSON.stringify(body.messages.find(m => m.role === "system")?.content || "");
+  if (!/lost-property desk of/.test(system) || body.messages.some(m => m.role === "tool")) return null;
+  const users = JSON.stringify(body.messages.filter(m => m.role === "user"));
+  if (faults.verify429 > 0 && /VERIFY/.test(users) && /whistle/.test(users)) {
+    faults.verify429 -= 1;
+    return { status: 429, retryAfter: "1" };
+  }
+  if (faults.return503 > 0 && /RETURN item=/.test(users)) {
+    faults.return503 -= 1;
+    return { status: 503, retryAfter: "1" };
+  }
+  return null;
+}
+
 await context.route(`${ROUTER}/**`, async route => {
   const request = route.request();
   if (request.method() === "OPTIONS") {
@@ -54,6 +73,12 @@ await context.route(`${ROUTER}/**`, async route => {
     return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ data: [{ id: MODEL }] }) });
   }
   const body = request.postDataJSON();
+  const fault = injectedFault(body);
+  if (fault) {
+    faults.served.push(fault.status);
+    log.push({ at: new Date().toISOString(), llm: `injected HTTP ${fault.status}` });
+    return route.fulfill({ status: fault.status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-expose-headers": "Retry-After", "retry-after": fault.retryAfter }, body: JSON.stringify({ error: { message: "Rate limit exceeded (injected by the test)", code: fault.status } }) });
+  }
   llmBodies.push({ auth: request.headers().authorization || "", body: JSON.stringify(body) });
   let reply;
   try {
@@ -87,6 +112,14 @@ await context.addInitScript(({ key, model, router }) => {
     localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt: now, profiles: [{ id: "e2e", name: "E2E policy model", key, model, router, runner: false, updatedAt: now }] }));
   }
 }, { key: KEY, model: MODEL, router: ROUTER });
+
+await context.addInitScript(() => {
+  window.__statusLog = [];
+  document.addEventListener("DOMContentLoaded", () => {
+    const el = document.querySelector("#assistant-status");
+    if (el) new MutationObserver(() => window.__statusLog.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+});
 
 const page = await context.newPage();
 page.on("console", msg => {
@@ -156,10 +189,20 @@ try {
   const verified = await waitForBot(/VERIFIED/);
   const token = /Claim token ([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})/.exec(verified)?.[1];
   check("the right answer is verified by the desk's server and gives a claim token", Boolean(token), token);
+  const statusLog = await page.evaluate(() => window.__statusLog);
+  check("a 429 from the model provider was retried, with a plain status line", faults.served[0] === 429 && statusLog.some(t => /rate limiting. Retrying/.test(t)), statusLog.find(t => /Retrying/.test(t)) || "no retry status");
+
+  // 3a. The provider keeps failing during the return step; retries run out, the desk
+  // says so, and the visitor sends the same step again: no second consent card.
+  await send("Yes, please book the return.");
+  await allowCards(1);
+  const failed = await waitForBot(/did not book it/, 90000);
+  check("after the retries run out the step fails plainly", faults.served.filter(x => x === 503).length === 4, failed.replace(/\s+/g, " ").slice(0, 140));
 
   // 3. Book the return in the desk's own window.
   await send("Yes, please book the return.");
-  await allowCards(1);
+  const asked = await allowCards(1, 8000);
+  check("the same step resumes without asking for consent again", asked.length === 0, `${asked.length} new cards`);
   const openButton = page.locator(".ns-action-window button[data-d='open']").last();
   await openButton.waitFor({ timeout: 60000 });
   const popupPromise = context.waitForEvent("page");
