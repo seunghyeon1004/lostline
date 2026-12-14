@@ -1,0 +1,64 @@
+1
+00:00:00,000 --> 00:00:08,450
+One lost bag. Four separate lost-property desks.
+
+2
+00:00:08,500 --> 00:00:15,450
+Four independent sites. Each keeps its records private.
+
+3
+00:00:15,500 --> 00:00:22,450
+Describe it once, in plain words. Your own AI key stays in your browser.
+
+4
+00:00:22,500 --> 00:00:31,450
+One consent card per desk. The cab desk is not on the route, so it is never contacted.
+
+5
+00:00:31,500 --> 00:00:36,450
+Desks answer with coarse matches and a question only the owner can answer.
+
+6
+00:00:36,500 --> 00:00:42,450
+Wrong answer refused by the desk's server. 3 tries, then a lock. (Retake with a scripted stand-in model.)
+
+7
+00:00:42,500 --> 00:00:45,450
+The visitor answers in their own words.
+
+8
+00:00:45,500 --> 00:00:52,450
+Verified on the metro desk's server. Claim token issued.
+
+9
+00:00:52,500 --> 00:00:59,950
+Booking is irreversible, so it happens on the desk's own site.
+
+10
+00:01:00,000 --> 00:01:07,950
+Your name and phone go only to this desk, from its own window.
+
+11
+00:01:08,000 --> 00:01:17,450
+Receipt on the page. The trace shows what left your browser.
+
+12
+00:01:17,500 --> 00:01:26,450
+Five origins. No platform in the middle.
+
+13
+00:01:26,500 --> 00:01:33,450
+Each site publishes an agent manifest and a closed peer policy.
+
+14
+00:01:33,500 --> 00:01:38,450
+Community checker TrustDesk: 18 of 18 passed.
+
+15
+00:01:38,500 --> 00:01:44,450
+Community checker Agent Atlas: 100 of 100, conformant. Same results on all five sites.
+
+16
+00:01:44,500 --> 00:01:50,450
+Try it with your own key. Publish your own desk with the kit (MIT).
+

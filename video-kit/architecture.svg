@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <title>Lostline architecture: five independent origins, agents running in the visitor's browser</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2a44"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b7791f"/>
+    </marker>
+  </defs>
+  <rect width="1920" height="1080" fill="#f4f3ef"/>
+
+  <text x="96" y="104" font-size="46" font-weight="700" fill="#17202a">Five origins. No platform in the middle.</text>
+  <text x="96" y="152" font-size="26" fill="#55606e">Every agent runs in the visitor's browser, on the visitor's own model key. Each desk keeps its records on its own server.</text>
+
+  <!-- Visitor's browser -->
+  <g id="browser">
+    <rect x="96" y="210" width="860" height="760" rx="22" fill="#ffffff" stroke="#1f2a44" stroke-width="3"/>
+    <rect x="96" y="210" width="860" height="58" rx="22" fill="#1f2a44"/>
+    <rect x="96" y="246" width="860" height="22" fill="#1f2a44"/>
+    <circle cx="132" cy="239" r="8" fill="#f4f3ef" opacity=".5"/><circle cx="158" cy="239" r="8" fill="#f4f3ef" opacity=".5"/><circle cx="184" cy="239" r="8" fill="#f4f3ef" opacity=".5"/>
+    <text x="216" y="248" font-size="24" font-weight="600" fill="#ffffff">The visitor's browser</text>
+
+    <rect x="136" y="300" width="780" height="190" rx="16" fill="#eef1f7" stroke="#1f2a44" stroke-width="2"/>
+    <text x="164" y="346" font-size="30" font-weight="700" fill="#1f2a44">Lostline</text>
+    <text x="300" y="346" font-size="22" fill="#55606e" font-family="ui-monospace, Menlo, monospace">lostline.vercel.app</text>
+    <text x="164" y="392" font-size="22" fill="#17202a">Front agent reads the report. Page code works out the route</text>
+    <text x="164" y="424" font-size="22" fill="#17202a">and asks each on-route desk: one consent card per desk.</text>
+    <text x="164" y="464" font-size="20" fill="#55606e">Allow, Always allow or Decline. The off-route desk is never contacted.</text>
+
+    <text x="136" y="548" font-size="22" font-weight="600" fill="#17202a">Each desk's own agent, fetched from its site, runs here:</text>
+    <g font-size="21" font-weight="600" fill="#ffffff">
+      <rect x="136" y="570" width="180" height="70" rx="12" fill="#14532d"/><text x="226" y="613" text-anchor="middle">Airport</text>
+      <rect x="336" y="570" width="180" height="70" rx="12" fill="#7c2d12"/><text x="426" y="613" text-anchor="middle">Metro</text>
+      <rect x="536" y="570" width="180" height="70" rx="12" fill="#1e3a8a"/><text x="626" y="613" text-anchor="middle">Stadium</text>
+      <rect x="736" y="570" width="180" height="70" rx="12" fill="#cfd6df"/><text x="826" y="613" text-anchor="middle" fill="#55606e">Blue Cab</text>
+    </g>
+    <text x="826" y="666" font-size="18" text-anchor="middle" fill="#55606e">not on route</text>
+
+    <rect x="136" y="700" width="780" height="120" rx="16" fill="#fff7d6" stroke="#b7791f" stroke-width="2"/>
+    <text x="164" y="744" font-size="24" font-weight="700" fill="#17202a">Your own AI key (BYOK)</text>
+    <text x="164" y="780" font-size="21" fill="#17202a">Stored in this browser only. Sent only to the provider you chose,</text>
+    <text x="164" y="808" font-size="21" fill="#17202a">never to Lostline or to any desk.</text>
+
+    <rect x="136" y="846" width="780" height="96" rx="16" fill="#ffffff" stroke="#d9dee5" stroke-width="2"/>
+    <text x="164" y="886" font-size="22" font-weight="600" fill="#17202a">What left your browser</text>
+    <text x="164" y="920" font-size="20" fill="#55606e">A live trace: desks contacted, what each was sent, where model calls went.</text>
+  </g>
+
+  <!-- AI provider -->
+  <rect x="96" y="990" width="860" height="62" rx="14" fill="#1f2a44"/>
+  <text x="526" y="1030" font-size="23" font-weight="600" fill="#ffffff" text-anchor="middle">Your AI provider (OpenRouter, Otari or any OpenAI-compatible router)</text>
+  <line x1="893" y1="820" x2="893" y2="986" stroke="#b7791f" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrow-amber)"/>
+
+  <!-- Desk origins -->
+  <g id="desks">
+    <text x="1060" y="230" font-size="24" font-weight="700" fill="#17202a">Four independent desk sites</text>
+    <g>
+      <rect x="1060" y="252" width="764" height="150" rx="16" fill="#ffffff" stroke="#14532d" stroke-width="3"/>
+      <rect x="1060" y="252" width="14" height="150" rx="7" fill="#14532d"/>
+      <text x="1096" y="294" font-size="24" font-weight="700" fill="#14532d">Port Calder Airport Lost Property</text>
+      <text x="1096" y="326" font-size="19" fill="#55606e" font-family="ui-monospace, Menlo, monospace">calder-airport-lost.vercel.app</text>
+      <text x="1096" y="362" font-size="19" fill="#17202a">agent-manifest.json, network file, site actions</text>
+      <text x="1096" y="388" font-size="19" fill="#17202a">/api/desk: private records, coarse matches only</text>
+    </g>
+    <g>
+      <rect x="1060" y="420" width="764" height="218" rx="16" fill="#ffffff" stroke="#7c2d12" stroke-width="3"/>
+      <rect x="1060" y="420" width="14" height="218" rx="7" fill="#7c2d12"/>
+      <text x="1096" y="462" font-size="24" font-weight="700" fill="#7c2d12">Calder Metro Lost Property Office</text>
+      <text x="1096" y="494" font-size="19" fill="#55606e" font-family="ui-monospace, Menlo, monospace">calder-metro-lost.vercel.app</text>
+      <text x="1096" y="530" font-size="19" fill="#17202a">verify_ownership: the answer is checked on this server,</text>
+      <text x="1096" y="556" font-size="19" fill="#17202a">3 tries, then a claim token</text>
+      <text x="1096" y="592" font-size="19" fill="#17202a">request_return: opens in this site's own window.</text>
+      <text x="1096" y="618" font-size="19" fill="#17202a">Name and phone go only here.</text>
+    </g>
+    <g>
+      <rect x="1060" y="656" width="764" height="150" rx="16" fill="#ffffff" stroke="#1e3a8a" stroke-width="3"/>
+      <rect x="1060" y="656" width="14" height="150" rx="7" fill="#1e3a8a"/>
+      <text x="1096" y="698" font-size="24" font-weight="700" fill="#1e3a8a">Riverside Stadium Guest Services</text>
+      <text x="1096" y="730" font-size="19" fill="#55606e" font-family="ui-monospace, Menlo, monospace">riverside-stadium-lost.vercel.app</text>
+      <text x="1096" y="766" font-size="19" fill="#17202a">agent-manifest.json, network file, site actions</text>
+      <text x="1096" y="792" font-size="19" fill="#17202a">/api/desk: private records, coarse matches only</text>
+    </g>
+    <g opacity=".55">
+      <rect x="1060" y="824" width="764" height="118" rx="16" fill="#ffffff" stroke="#0e7490" stroke-width="3" stroke-dasharray="10 8"/>
+      <text x="1096" y="866" font-size="24" font-weight="700" fill="#0e7490">Blue Cab Co-op Lost Property</text>
+      <text x="1096" y="898" font-size="19" fill="#55606e" font-family="ui-monospace, Menlo, monospace">bluecab-lost.vercel.app</text>
+      <text x="1096" y="926" font-size="19" fill="#17202a">Not on this route: nothing is sent.</text>
+    </g>
+  </g>
+
+  <!-- Consent-gated calls -->
+  <g stroke="#1f2a44" stroke-width="3" fill="none">
+    <path d="M916 395 C 990 395, 990 327, 1056 327" marker-end="url(#arrow)"/>
+    <path d="M916 395 C 990 395, 990 529, 1056 529" marker-end="url(#arrow)"/>
+    <path d="M916 395 C 980 395, 990 731, 1056 731" marker-end="url(#arrow)"/>
+  </g>
+  <g font-size="17" font-weight="700" fill="#1f2a44">
+    <rect x="958" y="330" width="88" height="30" rx="15" fill="#fff7d6" stroke="#b7791f"/><text x="1002" y="351" text-anchor="middle">consent</text>
+    <rect x="958" y="470" width="88" height="30" rx="15" fill="#fff7d6" stroke="#b7791f"/><text x="1002" y="491" text-anchor="middle">consent</text>
+    <rect x="958" y="620" width="88" height="30" rx="15" fill="#fff7d6" stroke="#b7791f"/><text x="1002" y="641" text-anchor="middle">consent</text>
+  </g>
+
+  <text x="1060" y="1000" font-size="21" fill="#17202a">Same spec on every site: agent-manifest.json, a closed peer policy,</text>
+  <text x="1060" y="1030" font-size="21" fill="#17202a">and a network any other agentic site can call.</text>
+</svg>

@@ -1,0 +1,17 @@
+# English voiceover, one line per shot. Start each line at its time; it fits the slot at about 2.5 words a second.
+00:00,000  01-problem.mp4  You lost a backpack between the airport and the stadium. Four desks might have it, and none can publish what they found.
+00:08,500  02-four-desk-sites.mp4  Each desk runs its own site. Publishing their records would let anyone claim your bag.
+00:15,500  03-lostline-report.mp4  On Lostline you describe it once. The assistant runs in your browser, on your own AI key.
+00:22,500  04a-consent-per-desk.mp4  Lostline works out your route and asks each desk on it, one consent card at a time. The off-route cab desk is never contacted.
+00:31,500  04b-matches.mp4  Each desk's own agent searches its records and sends back coarse matches.
+00:36,500  05-wrong-answer-refused.mp4  A wrong answer is refused by the desk's own server, with a limit on tries.
+00:42,500  06a-answer-sent.mp4  The right answer...
+00:45,500  06b-verified-claim-token.mp4  ...is verified on the metro desk's server, which issues a claim token.
+00:52,500  07-book-return-consent.mp4  Booking the return can't be undone, so it opens on the desk's own site.
+01:00,000  08-desk-window.mp4  Your name and phone go only to that desk, typed into its own window.
+01:08,000  09-receipt-and-trace.mp4  You get a receipt. The trace shows what left your browser, and your contact details never went through an agent.
+01:17,500  10-architecture.mp4  Five separate origins, no platform in the middle. Agents run in your browser; each desk keeps its records on its own server.
+01:26,500  11-manifests.mp4  Each site publishes its agent manifest, so any agentic site can find and call it.
+01:33,500  12a-trustdesk.mp4  Community checkers agree: TrustDesk passes eighteen of eighteen...
+01:38,500  12b-agent-atlas.mp4  ...and Agent Atlas scores a hundred, on all five sites.
+01:44,500  13-end.mp4  Try it with your own key, or publish your own desk with the kit.

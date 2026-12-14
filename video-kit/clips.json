@@ -1,0 +1,130 @@
+[
+  {
+    "clip": "01-problem.mp4",
+    "take": "card-problem",
+    "in": 0,
+    "out": 9,
+    "speed": 1.06,
+    "seconds": 8.5
+  },
+  {
+    "clip": "02-four-desk-sites.mp4",
+    "take": "sites",
+    "in": 0.3,
+    "out": 15.2,
+    "speed": 2.13,
+    "seconds": 7
+  },
+  {
+    "clip": "03-lostline-report.mp4",
+    "take": "real",
+    "in": 0.6,
+    "out": 12.5,
+    "speed": 1.7,
+    "seconds": 7
+  },
+  {
+    "clip": "04a-consent-per-desk.mp4",
+    "take": "real",
+    "in": 12.5,
+    "out": 34.5,
+    "speed": 2.44,
+    "seconds": 9
+  },
+  {
+    "clip": "04b-matches.mp4",
+    "take": "real",
+    "in": 46.5,
+    "out": 54,
+    "speed": 1.5,
+    "seconds": 5
+  },
+  {
+    "clip": "05-wrong-answer-refused.mp4",
+    "take": "standin",
+    "in": 33,
+    "out": 45,
+    "speed": 2,
+    "seconds": 6
+  },
+  {
+    "clip": "06a-answer-sent.mp4",
+    "take": "real",
+    "in": 54,
+    "out": 61,
+    "speed": 2.33,
+    "seconds": 3
+  },
+  {
+    "clip": "06b-verified-claim-token.mp4",
+    "take": "real",
+    "in": 101,
+    "out": 121,
+    "speed": 2.86,
+    "seconds": 7
+  },
+  {
+    "clip": "07-book-return-consent.mp4",
+    "take": "real",
+    "in": 121,
+    "out": 134,
+    "speed": 1.73,
+    "seconds": 7.5
+  },
+  {
+    "clip": "08-desk-window.mp4",
+    "take": "real-popup1",
+    "in": 0,
+    "out": 9.5,
+    "speed": 1.19,
+    "seconds": 8
+  },
+  {
+    "clip": "09-receipt-and-trace.mp4",
+    "take": "real",
+    "in": 142,
+    "out": 161.1,
+    "speed": 2.01,
+    "seconds": 9.5
+  },
+  {
+    "clip": "10-architecture.mp4",
+    "take": "card-architecture",
+    "in": 0,
+    "out": 11,
+    "speed": 1.22,
+    "seconds": 9
+  },
+  {
+    "clip": "11-manifests.mp4",
+    "take": "sites",
+    "in": 15.2,
+    "out": 25.57,
+    "speed": 1.48,
+    "seconds": 7
+  },
+  {
+    "clip": "12a-trustdesk.mp4",
+    "take": "checkers",
+    "in": 0.6,
+    "out": 12.5,
+    "speed": 2.38,
+    "seconds": 5
+  },
+  {
+    "clip": "12b-agent-atlas.mp4",
+    "take": "checkers",
+    "in": 13,
+    "out": 30.33,
+    "speed": 2.89,
+    "seconds": 6
+  },
+  {
+    "clip": "13-end.mp4",
+    "take": "card-end",
+    "in": 0,
+    "out": 8,
+    "speed": 1.33,
+    "seconds": 6
+  }
+]

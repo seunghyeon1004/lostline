@@ -49,7 +49,11 @@ export function registerActions(actions) {
     execute: async args => {
       const words = `${args.owner_words || ""} ${(args.places || []).join(" ")}`;
       const lines = [...words.matchAll(/\bline\s*(\d+)/gi)].map(m => `Line ${m[1]}`);
-      const places = [...new Set([...(args.places || []), ...lines])].slice(0, 4);
+      // A place that only names an operator ("airport", "the metro") is the route, not a
+      // zone: kept as a place it would narrow that desk's search to one area.
+      const operatorOnly = p => routeFromWords(p).length > 0
+        && String(p).toLowerCase().replace(/\b(the|a|an|at|in|on|by|airport|metro|subway|train|trains|station|stadium|arena|cab|taxi|blue)\b/g, "").trim() === "";
+      const places = [...new Set([...(args.places || []).filter(p => !operatorOnly(p)), ...lines])].slice(0, 4);
       const route = routeFromWords(words);
       const saved = LostlinePage.page.saveReport({
         category: args.category,
