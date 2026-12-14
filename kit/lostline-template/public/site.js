@@ -22,6 +22,8 @@ export class AssistantMount {
       else if (readyText) status.textContent = readyText;
     });
     try {
+      const { keepDotsOut } = await import("./js/plain-dots.js");
+      keepDotsOut(document.querySelector("#agent-app") || document.body);
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
