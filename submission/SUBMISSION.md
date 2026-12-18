@@ -35,7 +35,7 @@ Five separate origins: Lostline plus four desk sites, each a conforming agentic 
 
 | Piece | Where it runs | What it does |
 |---|---|---|
-| `lostline` network (2 agents) | the visitor's browser, on the visitor's own key | saves the report, then calls each on-route desk network after consent |
+| `lostline` network (one agent, `lostline_assistant`) | the visitor's browser, on the visitor's own key | reads the saved report with a site action, then asks each on-route desk network after consent |
 | `<desk>_desk` network, one per desk | the visitor's browser, loaded from the desk's origin | turns SEARCH, VERIFY and RETURN requests into the desk's shared actions |
 | Desk bridge actions | a hidden frame on the desk's origin | `get_desk_info`, `search_found` for any agent site, `verify_ownership` for trusted callers only |
 | `request_return` | a window on the desk's origin | irreversible; the owner picks a pickup slot and types contact details there |

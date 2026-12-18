@@ -16,7 +16,7 @@ Port Calder, its four desks and all 160 items are fictional demo data.
 
 | Piece | Where it runs | What it does |
 |---|---|---|
-| `lostline` network (2 agents) | the visitor's browser, on the visitor's own key | `lostline_assistant` asks `report_writer` to save the report (site actions `get_lostline_state`, `save_report`), then calls each desk network after consent |
+| `lostline` network (one agent, `lostline_assistant`) | the visitor's browser, on the visitor's own key | reads the report the visitor saved in the page form (site action `get_lostline_state`), asks every desk on the route through `search_desks`, one consent card per desk, then calls the matching desk network to verify and book |
 | `<desk>_desk` network (one per desk) | the visitor's browser, loaded from the desk's origin | turns `SEARCH`, `VERIFY` and `RETURN` requests into the desk's shared actions |
 | Desk bridge actions | a hidden frame on the desk's origin | `get_desk_info`, `search_found` (any agent site), `verify_ownership` (trusted callers only) |
 | `request_return` | a window on the desk's origin | irreversible; the owner picks a pickup and types contact details there |

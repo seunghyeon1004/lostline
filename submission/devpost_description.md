@@ -24,7 +24,7 @@ Port Calder, its four desks and all 160 items are fictional demo data.
 
 Five separate origins: Lostline plus four desk sites, each a conforming agentic website with its own `agent-manifest.json` (CORS open), resolved network JSON, actions file, `runtime.js` and page.
 
-- **`lostline` network (2 agents)** runs in the visitor's browser on the visitor's own key. It saves the report, then calls each on-route desk network after consent.
+- **`lostline` network (one agent, `lostline_assistant`)** runs in the visitor's browser on the visitor's own key. It reads the report the visitor saved in the page form through a site action, then asks each on-route desk network after consent.
 - **One `<desk>_desk` network per desk** runs in the visitor's browser, loaded from the desk's origin. It turns SEARCH, VERIFY and RETURN requests into the desk's shared actions.
 - **Desk bridge actions** run in a hidden frame on the desk's origin: `get_desk_info`, `search_found` for any agent site, `verify_ownership` for trusted callers only.
 - **`request_return`** opens a window on the desk's origin. It is irreversible; the owner picks a pickup slot and types contact details there.
@@ -35,7 +35,7 @@ Design choices that matter:
 - **Deterministic code where decisions bind.** Which desks are on the route, and the fan-out to all of them, is page code and not a model choice. Matching, answer checking, lockout and token signing run on the desk's server. The model writes the report and carries messages.
 - **Privacy by construction.** Inventories and answers never leave the desk's server. Desks never receive the visitor's key or chat. No `sly_data` is passed. Contact details exist only in the desk's own window.
 - **Works on a small model.** The demo in the video runs on a free model (`nvidia/nemotron-3.5-lightning:free` through OpenRouter) on the visitor's own key. Each agent has a short job and few actions. If the provider rate-limits, the page retries up to four times and can resume a step without asking again for desks already approved.
-- **Checked.** 23 unit and API tests and a 19-step full flow in a real browser pass locally and against the live sites. The repo's network check passes for every network and `check_partner` passes for all four desks. Community checkers: TrustDesk reports VERIFIED with 18 of 18 checks on all five sites, Agent Atlas scores 100 of 100 on all five, and Petri reports no failures. These are community tools, not the official judging.
+- **Checked.** 23 unit and API tests and a 19-step full flow in a real browser pass locally and against the live sites. The repo's network check passes for every network and `check_partner` passes for all four desks. The official `conformance/check_site.mjs` (repo commit 0cd82ff, scripted-model mode) ends with Result: PASS for the submitted URL. Community checkers: TrustDesk reports VERIFIED with 18 of 18 checks on all five sites, Agent Atlas scores 100 of 100 on all five, and Petri reports no failures. These are community tools, not the official judging.
 
 Known limits, stated plainly: the wrong-answer scene in the video was recorded with a scripted stand-in model, and the caption says so. Real-model runs are few because we used a free tier; in our runs the free model completed the whole flow, and one run stopped at a provider rate limit before we added retries. The final "try this step again" button after all retries fail has no automated test yet.
 
