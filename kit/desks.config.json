@@ -4,6 +4,8 @@
   "desks": [
     {
       "id": "calder_airport",
+      "key": "airport",
+      "match_words": ["airport", "terminal", "flight", "flew", "plane", "arrivals", "departures", "check-in", "baggage"],
       "network": "calder_airport_desk",
       "project": "calder-airport-lost",
       "prefix": "AIR",
@@ -20,6 +22,8 @@
     },
     {
       "id": "calder_metro",
+      "key": "metro",
+      "match_words": ["metro", "subway", "underground", "tube", "train", "line 1", "line 2", "station", "platform"],
       "network": "calder_metro_desk",
       "project": "calder-metro-lost",
       "prefix": "MET",
@@ -36,6 +40,8 @@
     },
     {
       "id": "riverside_stadium",
+      "key": "stadium",
+      "match_words": ["stadium", "match", "game", "concert", "stand", "grandstand", "arena"],
       "network": "riverside_stadium_desk",
       "project": "riverside-stadium-lost",
       "prefix": "STA",
@@ -52,6 +58,8 @@
     },
     {
       "id": "bluecab",
+      "key": "cab",
+      "match_words": ["cab", "taxi", "blue cab"],
       "network": "bluecab_desk",
       "project": "bluecab-lost",
       "prefix": "CAB",

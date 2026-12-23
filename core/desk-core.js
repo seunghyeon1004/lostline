@@ -2,16 +2,20 @@
 //
 // This module runs only on the desk's own server (its /api functions). It holds the
 // rules that must never run in a visitor's browser:
-//   - search returns a coarse public view of an item, never its distinctive details;
+//   - search returns a coarse public view of an item, never its distinctive details, and
+//     not even the question its owner must answer;
 //   - ownership is checked against a private challenge answer, with a limit on attempts;
 //   - a return request needs a claim token that only a correct answer produces.
 // Everything here is deterministic. No model decides who owns an item.
-import { createHmac, createHash, timingSafeEqual } from "node:crypto";
-import { CATEGORIES, COLOURS, COLOUR_FAMILY, checkQuery, isoDay, parseDay, readableDay } from "./catalog.js";
+import { createHmac, createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { CATEGORIES, COLOURS, COLOUR_FAMILY, checkQuery, isoDay, itemLabel, parseDay, readableDay } from "./catalog.js";
+import { COUNTER_QUESTIONS } from "./counter-list.js";
 
 export { CATEGORIES, COLOURS, checkQuery, isoDay, parseDay, readableDay };
 
 export const MAX_MATCHES = 3;
+// Items handed in at the demo counter come on top, so they never push a seeded item out.
+export const MAX_HANDED_IN_MATCHES = 2;
 export const MAX_ATTEMPTS = 3;
 export const LOCK_MS = 15 * 60 * 1000;
 export const MAX_ANSWER_WORDS = 12;
@@ -21,24 +25,30 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const TOKEN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TOKEN_BUCKET_MS = 60 * 60 * 1000;
 
-
-
+/** An item reference as the desk writes it, from however someone typed it. */
+export function cleanRef(value) {
+  return String(value || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+}
 
 /**
- * The day an item was found, from its age in days and today.
+ * The day an item was found: its own date, or its age in days for the demo's items, which
+ * must always look recent.
  *
- * :param item: An inventory item with days_ago.
+ * :param item: An inventory item with found_on or days_ago.
  * :param now: The current time as a Date.
  * :return: YYYY-MM-DD.
  */
 export function foundOn(item, now) {
+  if (item.found_on) {
+    return item.found_on;
+  }
   const today = parseDay(isoDay(now));
   return isoDay(new Date(today.getTime() - item.days_ago * DAY_MS));
 }
 
 /**
  * The public, coarse view of an item: what a desk may tell anyone. It never contains
- * the item's details, its challenge answer or its decoys.
+ * the item's details, its question, its answer or its decoys.
  *
  * :param item: An inventory item.
  * :param now: The current time.
@@ -46,19 +56,32 @@ export function foundOn(item, now) {
  */
 export function publicView(item, now) {
   const day = foundOn(item, now);
-  const colour = item.colours[0];
   return {
     item_ref: item.id,
-    label: `${colour.charAt(0).toUpperCase()}${colour.slice(1)} ${item.category}`,
+    label: itemLabel(item),
     category: item.category,
     colours: [...item.colours],
     found_on: day,
     found_day: readableDay(day),
     zone: item.zone,
-    question: item.question,
   };
 }
 
+/**
+ * An item with the question its owner must answer, for the desk's own claim form.
+ *
+ * :param items: The desk's items.
+ * :param itemRef: The item reference.
+ * :param now: The current time.
+ * :return: {ok: true, ...public view, question} or a refusal.
+ */
+export function claimQuestion(items, itemRef, now) {
+  const item = items.find(entry => entry.id === cleanRef(itemRef));
+  if (!item) {
+    return { ok: false, reason: "No item with that reference at this desk.", field: "item_ref" };
+  }
+  return { ok: true, ...publicView(item, now), question: item.question };
+}
 
 /**
  * Score one item against a normalized query. Returns -1 when it does not match.
@@ -100,35 +123,86 @@ export function scoreItem(item, query, now) {
   return score;
 }
 
+/** The public views of the items that fit a query best, newest first when they tie. */
+function bestMatches(items, query, now, limit) {
+  return items
+    .map(item => ({ item, score: scoreItem(item, query, now) }))
+    .filter(entry => entry.score >= 0)
+    .sort((a, b) => b.score - a.score
+      || foundOn(b.item, now).localeCompare(foundOn(a.item, now))
+      || a.item.id.localeCompare(b.item.id))
+    .slice(0, limit)
+    .map(entry => publicView(entry.item, now));
+}
+
 /**
- * Search the inventory and return at most MAX_MATCHES coarse matches.
+ * Search the desk's items and return a few coarse matches.
  *
  * :param inventory: The desk's items.
  * :param rawQuery: The search query.
  * :param now: The current time.
+ * :param handedIn: Items handed in at the demo counter and not booked yet.
  * :return: {ok: true, today, matches, note} or a refusal.
  */
-export function searchFound(inventory, rawQuery, now) {
+export function searchFound(inventory, rawQuery, now, handedIn = []) {
   const checked = checkQuery(rawQuery, now);
   if (!checked.ok) {
     return checked;
   }
-  const scored = [];
-  for (const item of inventory) {
-    const score = scoreItem(item, checked.query, now);
-    if (score >= 0) {
-      scored.push({ item, score });
-    }
-  }
-  scored.sort((a, b) => b.score - a.score || a.item.days_ago - b.item.days_ago || a.item.id.localeCompare(b.item.id));
-  const matches = scored.slice(0, MAX_MATCHES).map(entry => publicView(entry.item, now));
+  const matches = [
+    ...bestMatches(handedIn, checked.query, now, MAX_HANDED_IN_MATCHES),
+    ...bestMatches(inventory, checked.query, now, MAX_MATCHES),
+  ];
   return {
     ok: true,
     today: isoDay(now),
     matches,
     note: matches.length
-      ? "Coarse matches only. To claim one, the owner answers its question; the desk checks the answer privately."
-      : "No item at this desk matches. Nothing was found that fits the category, colour and dates.",
+      ? "Coarse matches only. To claim one, the owner answers a question about it in this desk's own form."
+      : "Nothing here fits the category, colour and dates yet. Items can arrive days after they are lost.",
+  };
+}
+
+/**
+ * Make an item from what a visitor picked at the demo counter.
+ *
+ * :param desk: The desk config.
+ * :param args: {category, colour, zone, question, answer}, each from a fixed list.
+ * :param items: Every item the desk already has, so the new reference is unique.
+ * :param now: The current time.
+ * :return: {ok: true, item} or a refusal.
+ */
+export function handInItem(desk, args, items, now) {
+  const question = COUNTER_QUESTIONS.find(entry => entry.id === args?.question);
+  const answer = question?.answers.find(entry => entry.id === args?.answer);
+  for (const [field, valid] of Object.entries({
+    category: CATEGORIES.includes(args?.category),
+    colour: COLOURS.includes(args?.colour),
+    zone: desk.zones.includes(args?.zone),
+    question: Boolean(question),
+    answer: Boolean(answer),
+  })) {
+    if (!valid) {
+      return { ok: false, reason: `Pick the ${field} from the list.`, field };
+    }
+  }
+  let id;
+  do {
+    id = `${desk.prefix}-${Array.from({ length: 4 }, () => TOKEN_ALPHABET[randomInt(TOKEN_ALPHABET.length)]).join("")}`;
+  } while (items.some(item => item.id === id));
+  return {
+    ok: true,
+    item: {
+      id,
+      category: args.category,
+      colours: [args.colour],
+      found_on: isoDay(now),
+      zone: args.zone,
+      question: question.question,
+      accept: [answer.accept],
+      decoys: question.answers.filter(entry => entry !== answer).map(entry => entry.accept[0]),
+      handed_in: true,
+    },
   };
 }
 
@@ -218,14 +292,26 @@ export function checkAnswer(item, answer) {
 
 /**
  * Counts answer attempts per item and caller, and locks after MAX_ATTEMPTS misses.
- * It keeps its counts in memory, which a single serverless instance shares between
- * requests. A desk with a database would keep them there.
+ * It counts in memory. The desk's store carries the counts to other copies of the
+ * function, through restore.
  */
 export class AttemptLimiter {
   constructor({ maxAttempts = MAX_ATTEMPTS, lockMs = LOCK_MS } = {}) {
     this.maxAttempts = maxAttempts;
     this.lockMs = lockMs;
     this.entries = new Map();
+  }
+
+  /**
+   * Take over a count that another copy of the function saved, when it is higher.
+   *
+   * :param key: The item and caller key.
+   * :param saved: {misses, lockedUntil}, or null when nothing is saved.
+   */
+  restore(key, saved) {
+    if (saved && saved.misses > (this.entries.get(key)?.misses || 0)) {
+      this.entries.set(key, saved);
+    }
   }
 
   /**
@@ -323,25 +409,29 @@ export function checkClaimToken(secret, itemRef, token, now) {
   return false;
 }
 
+/** The key that wrong answers are counted under: one item, one caller. */
+export function attemptKey(itemRef, clientKey) {
+  return `${cleanRef(itemRef)}|${clientKey}`;
+}
+
 /**
  * Verify ownership of an item with the claimant's answer.
  *
- * :param inventory: The desk's items.
+ * :param items: The desk's items.
  * :param args: {item_ref, answer}.
  * :param env: {limiter, clientKey, secret, desk, now}.
- * :return: The result for the caller. It never contains the expected answer.
+ * :return: The result for the desk's own form. It never contains the expected answer.
  */
-export function verifyOwnership(inventory, args, env) {
-  const itemRef = String(args?.item_ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+export function verifyOwnership(items, args, env) {
   const answer = String(args?.answer || "");
-  const item = inventory.find(entry => entry.id === itemRef);
+  const item = items.find(entry => entry.id === cleanRef(args?.item_ref));
   if (!item) {
     return { ok: false, reason: "No item with that reference at this desk. Use an item_ref from search_found.", field: "item_ref" };
   }
   if (!answer.trim()) {
     return { ok: false, reason: "Give the owner's answer to the item's question.", field: "answer" };
   }
-  const key = `${item.id}|${env.clientKey}`;
+  const key = attemptKey(item.id, env.clientKey);
   const status = env.limiter.status(key, env.now);
   if (!status.allowed) {
     return {
@@ -360,9 +450,7 @@ export function verifyOwnership(inventory, args, env) {
       item_ref: item.id,
       label: publicView(item, env.now).label,
       claim_token: makeClaimToken(env.secret, item.id, env.now),
-      token_valid_minutes: 60,
       pickup_options: pickupSlots(env.desk, env.now),
-      note: "Verified. To book a return, call request_return with this item_ref and claim_token. The owner types their contact details on the desk's own page, never in a chat.",
     };
   }
   const left = env.limiter.miss(key, env.now);
@@ -412,68 +500,34 @@ export function pickupSlots(desk, now) {
 }
 
 /**
- * Check a return request without making it. The claim window calls this first.
+ * Make a return request. The request id comes from the item and claim token, so the
+ * same request sent twice gets the same receipt. The contact details are checked and
+ * then forgotten: this demo desk keeps none.
  *
- * :param inventory: The desk's items.
+ * :param items: The desk's items.
  * :param desk: The desk config.
- * :param args: {item_ref, claim_token, slot, contact?}.
- * :param env: {secret, now, needContact}.
- * :return: {ok: true, item, slot} or a refusal with field.
+ * :param args: {item_ref, claim_token, slot, contact: {name, phone, email, address}}.
+ * :param env: {secret, now}.
+ * :return: {ok: true, receipt} or a refusal with field. The receipt has no contact details.
  */
-export function checkReturn(inventory, desk, args, env) {
-  const itemRef = String(args?.item_ref || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  const item = inventory.find(entry => entry.id === itemRef);
+export function requestReturn(items, desk, args, env) {
+  const item = items.find(entry => entry.id === cleanRef(args?.item_ref));
   if (!item) {
     return { ok: false, reason: "No item with that reference at this desk.", field: "item_ref" };
   }
   if (!checkClaimToken(env.secret, item.id, args?.claim_token, env.now)) {
-    return { ok: false, reason: "The claim token is missing, wrong or expired. Verify ownership again to get a new one.", field: "claim_token" };
+    return { ok: false, reason: "Too much time has passed since your answer. Answer the item's question again.", field: "claim_token" };
   }
-  let slot = null;
-  if (args?.slot !== undefined) {
-    slot = pickupSlots(desk, env.now).find(s => s.id === args.slot) || null;
-    if (!slot) {
-      return { ok: false, reason: "Pick one of the pickup options the desk offers.", field: "slot" };
-    }
+  const slot = pickupSlots(desk, env.now).find(option => option.id === args?.slot);
+  if (!slot) {
+    return { ok: false, reason: "Pick one of the pickup options the desk offers.", field: "slot" };
   }
-  if (env.needContact) {
-    const contact = args?.contact || {};
-    const name = String(contact.name || "").trim();
-    const phone = String(contact.phone || "").trim();
-    const email = String(contact.email || "").trim();
-    if (name.length < 2 || name.length > 80) {
-      return { ok: false, reason: "Enter your full name (2 to 80 characters).", field: "name" };
-    }
-    if (!/^[+()\d\s-]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) {
-      return { ok: false, reason: "Enter a phone number with at least 7 digits.", field: "phone" };
-    }
-    if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)) {
-      return { ok: false, reason: "Enter a valid email, or leave it empty.", field: "email" };
-    }
-    if (slot?.id === "courier" && String(contact.address || "").trim().length < 8) {
-      return { ok: false, reason: "Enter the delivery address for the courier.", field: "address" };
-    }
-  }
-  return { ok: true, item, slot };
-}
-
-/**
- * Make a return request. The request id comes from the item and claim token, so the
- * same request sent twice gets the same receipt (idempotent), and nothing is stored.
- *
- * :param inventory: The desk's items.
- * :param desk: The desk config.
- * :param args: {item_ref, claim_token, slot, contact: {name, phone, email, address}}.
- * :param env: {secret, now}.
- * :return: {ok: true, receipt} or a refusal. The receipt has no contact details.
- */
-export function requestReturn(inventory, desk, args, env) {
-  const checked = checkReturn(inventory, desk, args, { ...env, needContact: true });
-  if (!checked.ok) {
-    return checked;
+  const contactProblem = checkContact(args?.contact || {}, slot);
+  if (contactProblem) {
+    return contactProblem;
   }
   const digest = createHash("sha256")
-    .update(`${desk.id}|${checked.item.id}|${String(args.claim_token).toUpperCase().replace(/[^A-Z0-9]/g, "")}`)
+    .update(`${desk.id}|${item.id}|${String(args.claim_token).toUpperCase().replace(/[^A-Z0-9]/g, "")}`)
     .digest();
   let code = "";
   for (let i = 0; i < 6; i++) {
@@ -483,11 +537,31 @@ export function requestReturn(inventory, desk, args, env) {
     ok: true,
     receipt: {
       request_id: `${desk.prefix}-R-${code}`,
-      item_ref: checked.item.id,
-      label: publicView(checked.item, env.now).label,
-      pickup: checked.slot.label,
+      item_ref: item.id,
+      label: publicView(item, env.now).label,
+      pickup: slot.label,
       desk: desk.name,
-      bring: checked.slot.id === "courier" ? "Keep your phone on: the courier calls before delivery." : "Bring photo ID that matches the name you gave.",
+      bring: slot.id === "courier" ? "Keep your phone on: the courier calls before delivery." : "Bring photo ID that matches the name you gave.",
     },
   };
+}
+
+/** What is wrong with the owner's contact details, as a refusal, or null when they are fine. */
+function checkContact(contact, slot) {
+  const name = String(contact.name || "").trim();
+  const phone = String(contact.phone || "").trim();
+  const email = String(contact.email || "").trim();
+  if (name.length < 2 || name.length > 80) {
+    return { ok: false, reason: "Enter your full name (2 to 80 characters).", field: "name" };
+  }
+  if (!/^[+()\d\s-]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) {
+    return { ok: false, reason: "Enter a phone number with at least 7 digits.", field: "phone" };
+  }
+  if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120)) {
+    return { ok: false, reason: "Enter a valid email, or leave it empty.", field: "email" };
+  }
+  if (slot.id === "courier" && String(contact.address || "").trim().length < 8) {
+    return { ok: false, reason: "Enter the delivery address for the courier.", field: "address" };
+  }
+  return null;
 }

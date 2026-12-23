@@ -57,7 +57,9 @@ button {
   border: 1px solid var(--brand); background: var(--brand); color: #fff;
 }
 button.secondary { background: #fff; color: var(--brand); }
-button:disabled { opacity: .55; cursor: not-allowed; }
+button[aria-disabled="true"] { opacity: .55; cursor: progress; }
+button.plain { background: none; border-color: transparent; color: var(--brand); text-decoration: underline; }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .note { color: var(--muted); font-size: .93rem; }
 .field-error { color: var(--bad); font-weight: 600; }
 .ok { color: var(--ok); font-weight: 700; }
@@ -69,7 +71,8 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .code { font: 700 1.8rem ui-monospace, Menlo, monospace; letter-spacing: .05em; margin: 0 0 8px; }
 .receipt { border-left: 4px solid var(--ok); padding-left: 14px; }
 .site-footer { max-width: 1080px; margin: 0 auto; padding: 8px 24px 40px; color: var(--muted); font-size: .9rem; }
-.return-window main { max-width: 640px; }
+.claim-window { max-width: 640px; }
+#claim-panel:empty { display: none; }
 @media (max-width: 640px) {
   main { padding: 14px; }
   .site-header, .demo-banner { padding-left: 14px; padding-right: 14px; }

@@ -1,20 +1,13 @@
-// The actions this desk shares with other agent sites, through its action bridge.
-// The bridge runs on this desk's origin, so every action calls this desk's own server.
-//   get_desk_info, search_found: public facts and coarse matches, for any agent site ("*").
-//   verify_ownership: only for the callers listed in TRUSTED_CALLERS, rate-limited on the server.
-//   request_return: opens this desk's own window, where the owner types their details.
+// The actions this desk shares with other agent sites, through its action bridge. The
+// bridge runs on this desk's origin, so every action calls this desk's own server.
+//   get_desk_info, search_found: public facts and coarse matches, for any agent site.
+//   claim_item: opens this desk's own window, only for the callers this desk trusts.
 import { DeskActions } from "../js/desk-actions.js";
-import { DESK } from "../js/desk-config.js";
-import { ReturnWindow } from "./return-window.js";
-
-const PUBLIC_READS = new Set(["get_desk_info", "search_found"]);
+import { ClaimWindow } from "./claim-window.js";
 
 export function registerActions(actions) {
-  for (const definition of DeskActions.readsFor(name => ({
-    availability: "bridge",
-    callerOrigins: PUBLIC_READS.has(name) ? ["*"] : DESK.trustedCallers,
-  }))) {
-    actions.register(definition);
+  for (const read of [DeskActions.info(), DeskActions.search()]) {
+    actions.register({ ...read, availability: "bridge", callerOrigins: ["*"] });
   }
-  actions.register(ReturnWindow.definition());
+  actions.register(ClaimWindow.definition());
 }

@@ -1,38 +1,53 @@
 // Lostline desk API: the HTTP face of desk-core.js, shared by every desk's serverless
 // function (api/desk.js) and the local dev server.
 //
+// GET /api/desk?op=… changes nothing:
+//   search   coarse matches
+//   item     one item with its question, for this desk's own claim form
+//   info     the desk's public facts
+//   counter  the demo counter: its lists, what was handed in, and this visitor's returns
 // POST /api/desk with a JSON body {op, ...args}:
-//   op "search"       -> coarse matches (search_found)
-//   op "verify"       -> verified with a claim token, not_verified or locked
-//   op "check_return" -> checks a return request before the window asks for details
-//   op "return"       -> books the return; the receipt never echoes contact details
+//   verify   checks an answer: verified with a claim token, not_verified or locked
+//   return   books the return; the receipt never echoes contact details
+//   hand_in  adds an item at the demo counter
 //
-// The API is same-origin only: it sends no CORS header, needs a JSON body (so a
-// cross-site form cannot post to it) and refuses browsers' cross-site requests. Partner
-// sites reach it only through this desk's own bridge page, which runs on this origin.
+// The API is same-origin only: it sends no CORS header, needs a JSON body for anything that
+// writes (so a cross-site form cannot post to it) and refuses browsers' cross-site requests.
+// Partner sites reach it only through this desk's own bridge, which runs on this origin.
 import { createHash } from "node:crypto";
 import {
-  AttemptLimiter, checkReturn, pickupSlots, requestReturn, searchFound, verifyOwnership,
+  attemptKey, AttemptLimiter, claimQuestion, handInItem, LOCK_MS, publicView, requestReturn, searchFound,
+  verifyOwnership,
 } from "./desk-core.js";
+import { COUNTER_QUESTIONS } from "./counter-list.js";
+import { DeskStore } from "./desk-store.js";
 import { isoDay, readableDay } from "./catalog.js";
 
 const MAX_BODY = 4096;
+const MAX_HAND_INS_PER_VISITOR = 6;
 
-/**
- * Make the request handler for one desk.
- *
- * :param options: {desk, inventory, secret, clock}. secret is read lazily so a missing
- *   secret fails closed per request.
- * :return: An async function (Request) -> Response.
- */
-export function createDeskHandler({ desk, inventory, getSecret, clock = () => new Date() }) {
-  const limiter = new AttemptLimiter();
-  return async function handle(request) {
-    if (request.method !== "POST") {
-      return json(405, { ok: false, reason: "Use POST with a JSON body." }, { Allow: "POST" });
-    }
+class DeskApi {
+  constructor({ desk, inventory, getSecret, store, clock }) {
+    this.desk = desk;
+    this.inventory = inventory;
+    this.getSecret = getSecret;
+    this.store = store;
+    this.clock = clock;
+    this.limiter = new AttemptLimiter();
+  }
+
+  static READS = ["search", "item", "info", "counter"];
+  static WRITES = ["verify", "return", "hand_in"];
+
+  async handle(request) {
     if (request.headers.get("sec-fetch-site") === "cross-site") {
       return json(403, { ok: false, reason: "This desk's API only answers its own pages." });
+    }
+    if (request.method === "GET") {
+      return this.read(new URL(request.url).searchParams, request);
+    }
+    if (request.method !== "POST") {
+      return json(405, { ok: false, reason: "Use GET to read, or POST with a JSON body." }, { Allow: "GET, POST" });
     }
     if (!String(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
       return json(415, { ok: false, reason: "Send Content-Type: application/json." });
@@ -50,39 +65,123 @@ export function createDeskHandler({ desk, inventory, getSecret, clock = () => ne
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json(400, { ok: false, reason: "The body must be a JSON object." });
     }
-    const secret = getSecret();
+    return this.write(body, request);
+  }
+
+  async read(params, request) {
+    const now = this.clock();
+    switch (params.get("op")) {
+      case "search": {
+        const query = {
+          category: params.get("category"),
+          colours: params.getAll("colours"),
+          lost_from: params.get("lost_from"),
+          lost_to: params.get("lost_to") || undefined,
+          zones: params.getAll("zones"),
+        };
+        return json(200, { ...searchFound(this.inventory, query, now, await this.unclaimed()), desk: this.desk.name });
+      }
+      case "item":
+        return json(200, claimQuestion([...await this.unclaimed(), ...this.inventory], params.get("item_ref"), now));
+      case "info":
+        return json(200, { ok: true, ...publicDeskInfo(this.desk, now) });
+      case "counter": {
+        const visitor = visitorKey(request);
+        return json(200, {
+          ok: true,
+          questions: COUNTER_QUESTIONS.map(q => ({ id: q.id, question: q.question, answers: q.answers.map(({ id, text }) => ({ id, text })) })),
+          handed_in: (await this.unclaimed()).map(item => publicView(item, now)),
+          your_returns: (await this.store.bookings()).filter(b => b.visitor === visitor).map(b => b.receipt),
+        });
+      }
+      default:
+        return json(400, { ok: false, reason: `To read, op must be one of: ${DeskApi.READS.join(", ")}.`, field: "op" });
+    }
+  }
+
+  async write({ op, ...args }, request) {
+    const now = this.clock();
+    const visitor = visitorKey(request);
+    const secret = this.getSecret();
     if (!secret || secret.length < 16) {
       return json(503, { ok: false, reason: "This desk is not configured yet (no server secret)." });
     }
-    const now = clock();
-    const { op, ...args } = body;
     switch (op) {
-      case "search":
-        return json(200, { ...searchFound(inventory, args, now), desk: desk.name });
-      case "verify": {
-        const clientKey = clientKeyOf(request);
-        return json(200, verifyOwnership(inventory, args, { limiter, clientKey, secret, desk, now }));
-      }
-      case "check_return": {
-        const checked = checkReturn(inventory, desk, args, { secret, now, needContact: false });
-        if (!checked.ok) {
-          return json(200, checked);
-        }
-        return json(200, {
-          ok: true,
-          item_ref: checked.item.id,
-          label: `${checked.item.colours[0].charAt(0).toUpperCase()}${checked.item.colours[0].slice(1)} ${checked.item.category}`,
-          pickup_options: pickupSlots(desk, now),
-        });
-      }
+      case "verify":
+        return json(200, await this.verify(args, visitor, secret, now));
       case "return":
-        return json(200, requestReturn(inventory, desk, args, { secret, now }));
-      case "info":
-        return json(200, { ok: true, ...publicDeskInfo(desk, now) });
+        return json(200, await this.bookReturn(args, visitor, secret, now));
+      case "hand_in":
+        return json(200, await this.handIn(args, visitor, now));
       default:
-        return json(400, { ok: false, reason: "op must be search, verify, check_return, return or info.", field: "op" });
+        return json(400, { ok: false, reason: `To write, op must be one of: ${DeskApi.WRITES.join(", ")}.`, field: "op" });
     }
-  };
+  }
+
+  /** The items handed in at the counter whose return nobody has booked yet. */
+  async unclaimed() {
+    const [items, bookings] = await Promise.all([this.store.handedIn(), this.store.bookings()]);
+    const booked = new Set(bookings.map(b => b.receipt.item_ref));
+    return items.filter(item => !booked.has(item.id));
+  }
+
+  async verify(args, visitor, secret, now) {
+    const key = attemptKey(args.item_ref, visitor);
+    this.limiter.restore(key, await this.store.misses(key));
+    const items = [...await this.unclaimed(), ...this.inventory];
+    const result = verifyOwnership(items, args, { limiter: this.limiter, clientKey: visitor, secret, desk: this.desk, now });
+    if (result.result === "verified" || result.attempts_left !== undefined) {
+      await this.store.saveMisses(key, this.limiter.entries.get(key) || null, LOCK_MS / 1000);
+    }
+    return result;
+  }
+
+  /**
+   * Book a return. An item from the counter goes to one person only. Every visitor of the
+   * demo can book a seeded item once, so one judge does not take it from the next.
+   */
+  async bookReturn(args, visitor, secret, now) {
+    const handedIn = await this.store.handedIn();
+    const result = requestReturn([...handedIn, ...this.inventory], this.desk, args, { secret, now });
+    if (!result.ok) {
+      return result;
+    }
+    const { item_ref: itemRef } = result.receipt;
+    const single = handedIn.some(item => item.id === itemRef);
+    const earlier = (await this.store.bookings()).find(b => b.receipt.item_ref === itemRef && (single || b.visitor === visitor));
+    if (!earlier) {
+      await this.store.book({ visitor, receipt: result.receipt });
+      return result;
+    }
+    return earlier.visitor === visitor
+      ? { ok: true, receipt: earlier.receipt, already_booked: true }
+      : { ok: false, reason: `Someone has already booked the return of this item. If it is yours, call ${this.desk.phone}.` };
+  }
+
+  async handIn(args, visitor, now) {
+    const handedIn = await this.store.handedIn();
+    if (handedIn.filter(item => item.by === visitor).length >= MAX_HAND_INS_PER_VISITOR) {
+      return { ok: false, reason: `You have handed in ${MAX_HAND_INS_PER_VISITOR} items here. The desk forgets them after two hours.` };
+    }
+    const result = handInItem(this.desk, args, [...handedIn, ...this.inventory], now);
+    if (!result.ok) {
+      return result;
+    }
+    await this.store.handIn({ ...result.item, by: visitor });
+    return { ok: true, item: publicView(result.item, now), question: result.item.question };
+  }
+}
+
+/**
+ * Make the request handler for one desk.
+ *
+ * :param options: {desk, inventory, getSecret, store, clock}. The secret is read on each
+ *   request, so a missing one fails closed.
+ * :return: An async function (Request) -> Response.
+ */
+export function createDeskHandler({ desk, inventory, getSecret, store = new DeskStore(), clock = () => new Date() }) {
+  const api = new DeskApi({ desk, inventory, getSecret, store, clock });
+  return request => api.handle(request);
 }
 
 /**
@@ -110,17 +209,16 @@ export function publicDeskInfo(desk, now) {
 }
 
 /**
- * A per-caller key for the attempt limit: a hash of the client address, so the limiter
- * never keeps a raw IP address.
+ * A key for one visitor: a hash of their address, so the desk never keeps the address.
  *
  * :param request: The request.
  * :return: A short hash.
  */
-function clientKeyOf(request) {
-  const forwarded = request.headers.get("x-real-ip")
+function visitorKey(request) {
+  const address = request.headers.get("x-real-ip")
     || String(request.headers.get("x-forwarded-for") || "").split(",")[0].trim()
     || "local";
-  return createHash("sha256").update(`lostline|${forwarded}`).digest("hex").slice(0, 16);
+  return createHash("sha256").update(`lostline|${address}`).digest("hex").slice(0, 16);
 }
 
 function json(status, body, headers = {}) {

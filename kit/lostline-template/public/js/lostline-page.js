@@ -1,224 +1,137 @@
-// Lostline's page object: the lost-item report, the desks on the route and the
-// deterministic choice of which desks to ask and what to send them. The page's own form
-// and the assistant (through site-actions.js) call the same operations.
-import { CATEGORIES, COLOURS, checkQuery, isoDay, readableDay } from "./catalog.js";
-import { LOSTLINE } from "./lostline-config.js";
+// Lostline's page: the visitor's report, the desks on their route and the returns they
+// booked. The form and the assistant's actions (site-actions.js) use the same operations.
+import { messageButton } from "./assistant.js";
+import { Board } from "./board.js";
+import { CATEGORIES, COLOURS, isoDay, readableDay } from "./catalog.js";
+import { el, fillSelect } from "./dom.js";
+import { DESKS } from "./lostline-config.js";
+import { describeReport, Memory, reportFromWords } from "./report.js";
 
-const MAX_REQUEST = 140;
+const REQUEST_ID = /^[A-Z]{3}-R-[A-Z0-9]{6}$/;
 
 export class LostlinePage {
   static page = null;
 
-  constructor(doc) {
-    this.doc = doc;
-    this.report = null;
-    this.version = 0;
-    this.form = doc.querySelector("#report-form");
-    this.deskList = doc.querySelector("#desk-list");
-    this.reportMessage = doc.querySelector("#report-message");
+  constructor() {
+    this.memory = new Memory();
+    this.board = new Board(document.querySelector("#desk-list"));
+    // DeskCalls, once the assistant has loaded.
+    this.calls = null;
+    this.summary = document.querySelector("#report-summary");
+    document.querySelector("#report-actions").append(messageButton("Check again", "Check again"), this.forgetButton());
+    this.startForm(document.querySelector("#report-form"));
+    this.board.reset(this.memory.report);
+    this.showReport();
+    this.showReturns();
   }
 
-  start() {
-    const routeBox = this.doc.querySelector("#route-options");
-    for (const d of LOSTLINE.desks) {
-      const row = this.doc.createElement("div");
-      row.className = "choice-row";
-      const input = this.doc.createElement("input");
-      input.type = "checkbox";
-      input.id = `route-${d.key}`;
-      input.name = `route-${d.key}`;
-      input.checked = true;
-      const label = this.doc.createElement("label");
-      label.htmlFor = input.id;
-      label.textContent = d.operator;
-      row.append(input, label);
-      routeBox.append(row);
-    }
-    this.fillSelect(this.form.elements.category, CATEGORIES);
-    this.fillSelect(this.form.elements.colour, ["", ...COLOURS]);
-    const today = isoDay(new Date());
-    this.form.elements.lost_from.value = today;
-    this.form.elements.lost_to.value = today;
-    this.form.addEventListener("submit", event => {
-      event.preventDefault();
-      const f = this.form.elements;
-      const route = LOSTLINE.desks.filter(d => f[`route-${d.key}`].checked).map(d => d.key);
-      const result = this.saveReport({
-        category: f.category.value,
-        colours: f.colour.value ? [f.colour.value] : [],
-        lost_from: f.lost_from.value,
-        lost_to: f.lost_to.value || f.lost_from.value,
-        route,
-        places: f.places.value ? f.places.value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 4) : [],
-      });
-      if (!result.ok) {
-        this.reportMessage.textContent = result.reason;
-        this.reportMessage.className = "field-error";
-        f[result.field]?.focus?.();
-      } else {
-        this.reportMessage.textContent = "Report saved. Ask the assistant to contact the desks, or open each desk's own page below.";
-        this.reportMessage.className = "note";
-      }
+  forgetButton() {
+    const button = el("button", "Forget my report", "plain");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      this.memory.forget();
+      this.board.reset(null);
+      this.showReport();
+      this.showReturns();
     });
-    this.renderDesks();
+    return button;
   }
 
-  fillSelect(select, values) {
-    for (const value of values) {
-      const option = this.doc.createElement("option");
-      option.value = value;
-      option.textContent = value || "Any";
-      select.append(option);
+  /** The form writes the sentence for the visitor. It goes through the chat like any other. */
+  startForm(form) {
+    const fields = form.elements;
+    fillSelect(fields.category, CATEGORIES);
+    fillSelect(fields.colour, ["", ...COLOURS]);
+    fields.lost_from.value = fields.lost_to.value = isoDay(new Date());
+    const route = document.querySelector("#route-options");
+    for (const desk of DESKS) {
+      const input = Object.assign(el("input"), { type: "checkbox", name: "route", value: desk.key, id: `route-${desk.key}`, checked: true });
+      const label = Object.assign(el("label", desk.operator), { htmlFor: input.id });
+      const row = el("div", "", "choice-row");
+      row.append(input, label);
+      route.append(row);
     }
+    form.querySelector(".actions").append(messageButton("Ask these desks", () => {
+      const places = new FormData(form).getAll("route").map(key => `the ${key}`).join(" and ") || "the city";
+      const item = [fields.colour.value, fields.category.value].filter(Boolean).join(" ");
+      return `I lost my ${item} between ${fields.lost_from.value} and ${fields.lost_to.value || fields.lost_from.value}. I was at ${places}.`;
+    }, ""));
   }
 
-  /**
-   * The page's state for the assistant: today, the desks it can ask and the report.
-   */
+  /** What the assistant may read: today, the desks it can ask, and the report. */
   getState() {
-    const today = isoDay(new Date());
-    const yesterday = isoDay(new Date(Date.now() - 86400000));
+    const now = new Date();
+    const today = isoDay(now);
     return {
       today,
       today_readable: readableDay(today),
-      yesterday,
+      yesterday: isoDay(new Date(now.getTime() - 86_400_000)),
       city: "Port Calder (fictional demo city)",
-      desks: LOSTLINE.desks.map(d => ({
-        route_key: d.key,
-        desk: d.name,
-        tool: d.tool,
-        places: d.zones,
-        hours: d.hours,
-        phone: d.phone,
-        page: d.page,
-      })),
+      desks: DESKS.map(({ name, tool, zones, hours, phone, page }) => ({ desk: name, tool, places: zones, hours, phone, page })),
       categories: CATEGORIES,
-      report: this.report ? structuredClone(this.report) : null,
-      version: this.version,
+      report: this.memory.report,
+      desks_last_asked: this.memory.checkedAt,
     };
   }
 
-  /**
-   * Check and save the lost-item report, show it on the page and work out which desks
-   * to ask and the exact request each one gets. No personal details are taken.
-   */
-  saveReport(args) {
-    const routeKeys = LOSTLINE.desks.map(d => d.key);
-    const route = Array.isArray(args.route) && args.route.length ? args.route : routeKeys;
-    if (route.some(key => !routeKeys.includes(key))) {
-      return { ok: false, reason: `route must list some of: ${routeKeys.join(", ")}.`, field: "route" };
-    }
-    const places = Array.isArray(args.places) ? args.places.map(p => String(p).trim()).filter(Boolean).slice(0, 4) : [];
-    const checked = checkQuery({
-      category: args.category,
-      colours: args.colours || [],
-      lost_from: args.lost_from,
-      lost_to: args.lost_to || args.lost_from,
-      zones: places,
-    }, new Date());
-    if (!checked.ok) {
-      return checked;
-    }
-    const report = {
-      category: args.category,
-      colours: [...(args.colours || [])],
-      lost_from: args.lost_from,
-      lost_to: args.lost_to || args.lost_from,
-      lost_days: args.lost_from === (args.lost_to || args.lost_from)
-        ? readableDay(args.lost_from)
-        : `${readableDay(args.lost_from)} to ${readableDay(args.lost_to)}`,
-      route: [...route],
-      places,
-    };
-    this.report = report;
-    this.version += 1;
-    this.renderReport();
-    this.renderDesks();
-    const desks = LOSTLINE.desks.filter(d => route.includes(d.key));
-    return {
-      ok: true,
-      report: structuredClone(report),
-      desks_to_ask: desks.map(d => ({ tool: d.tool, desk: d.name, request: LostlinePage.searchRequest(report, d) })),
-      note: "Call every tool in desks_to_ask in one reply, each with its request unchanged.",
-    };
+  /** Save a new report from the visitor's words, then ask every desk on its route. */
+  async search(args) {
+    const made = reportFromWords(args);
+    if (!made.ok) return made;
+    this.memory.save({ report: made.report, seen: [], checkedAt: null });
+    this.board.reset(made.report);
+    this.showReport();
+    return this.askDesks();
   }
 
-  /**
-   * The SEARCH command one desk gets: only the item's kind, colours, dates and the
-   * places on that desk's own patch. Never a name, phone, email or free text.
-   */
-  static searchRequest(report, desk) {
-    // A place names a zone when every word of the place is in the zone's name, so
-    // "Line 2" picks "Line 2 trains" and not "Line 1 trains".
-    const wordsOf = text => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const zones = desk.zones.filter(z => report.places.some(p => {
-      const placeWords = wordsOf(p);
-      const zoneWords = new Set(wordsOf(z));
-      return placeWords.length > 0 && placeWords.every(w => zoneWords.has(w));
+  /** Ask the same desks again, and tell what was not there the last time. */
+  async checkAgain() {
+    if (!this.memory.report) return { ok: false, reason: "There is no saved report. Ask the visitor what they lost." };
+    return this.askDesks();
+  }
+
+  async askDesks() {
+    const { report, seen } = this.memory;
+    const answers = await this.calls.search(report);
+    const found = answers.flatMap(answer => answer.matches || []).map(match => match.item_ref);
+    const fresh = found.filter(ref => !seen.includes(ref));
+    if (this.memory.checkedAt) this.board.markNew(fresh);
+    if (answers.some(answer => answer.status === "answered")) {
+      this.memory.save({ seen: [...seen, ...fresh], checkedAt: new Date().toISOString() });
+    }
+    this.showReport();
+    return { ok: true, report: describeReport(report), answers, new_items: fresh };
+  }
+
+  /** A desk's window has closed: show the return if the owner booked one. */
+  showClaim(desk, { ok, request_id, item_ref, label, pickup }) {
+    if (!ok || !REQUEST_ID.test(request_id)) {
+      this.board.setStatus(desk.host, "none", "Nothing booked");
+      return;
+    }
+    this.board.showBooked(desk, { request_id, item_ref, pickup });
+    const others = this.memory.returns.filter(entry => entry.request_id !== request_id);
+    this.memory.save({ returns: [{ request_id, label, pickup, desk: desk.name }, ...others] });
+    this.showReturns();
+  }
+
+  showReport() {
+    const { report, checkedAt } = this.memory;
+    document.querySelector("#report-actions").hidden = !report;
+    this.summary.textContent = !report
+      ? "Tell the assistant what you lost, or use the form."
+      : `${describeReport(report)}. ${checkedAt ? `Desks last asked ${readableDay(checkedAt.slice(0, 10))}, ${checkedAt.slice(11, 16)} UTC.` : "The desks have not answered yet."} This browser remembers it, without your name or number.`;
+  }
+
+  showReturns() {
+    const { returns } = this.memory;
+    document.querySelector("#returns").hidden = !returns.length;
+    document.querySelector("#receipt-list").replaceChildren(...returns.map(entry => {
+      const row = el("li");
+      row.append(el("strong", entry.request_id, "ref"), ` ${entry.label}, ${entry.desk}. ${entry.pickup}.`);
+      return row;
     }));
-    let text = `SEARCH category=${report.category}`;
-    if (report.colours.length) text += ` colours=${report.colours.join(",")}`;
-    text += ` from=${report.lost_from} to=${report.lost_to}`;
-    if (zones.length) {
-      const withZones = `${text} zones=${zones.join(",")}`;
-      text = withZones.length <= MAX_REQUEST ? withZones : text;
-    }
-    return text;
-  }
-
-  renderReport() {
-    const f = this.form.elements;
-    const r = this.report;
-    f.category.value = r.category;
-    f.colour.value = r.colours[0] || "";
-    f.lost_from.value = r.lost_from;
-    f.lost_to.value = r.lost_to;
-    f.places.value = r.places.join(", ");
-    for (const d of LOSTLINE.desks) {
-      f[`route-${d.key}`].checked = r.route.includes(d.key);
-    }
-    this.reportMessage.textContent = `Report saved: ${r.colours.join(" and ")} ${r.category}, lost ${r.lost_days}.`;
-    this.reportMessage.className = "note";
-  }
-
-  renderDesks() {
-    const items = [];
-    for (const d of LOSTLINE.desks) {
-      const li = this.doc.createElement("li");
-      li.className = "desk";
-      li.dataset.host = new URL(d.page).host;
-      const onRoute = !this.report || this.report.route.includes(d.key);
-      const name = this.doc.createElement("strong");
-      name.textContent = d.name;
-      const host = this.doc.createElement("span");
-      host.className = "host";
-      host.textContent = new URL(d.page).host;
-      const status = this.doc.createElement("span");
-      status.className = "status";
-      status.dataset.state = onRoute ? "idle" : "off-route";
-      status.textContent = onRoute ? "Not contacted" : "Not on your route";
-      const link = this.doc.createElement("a");
-      link.href = this.report ? LostlinePage.deskLink(d, this.report) : d.page;
-      link.textContent = "Open the desk's own page";
-      link.target = "_blank";
-      link.rel = "noopener";
-      li.append(name, host, status, link);
-      items.push(li);
-    }
-    this.deskList.replaceChildren(...items);
-  }
-
-  static deskLink(desk, report) {
-    const url = new URL(desk.page);
-    url.searchParams.set("category", report.category);
-    if (report.colours[0]) url.searchParams.set("colour", report.colours[0]);
-    url.searchParams.set("from", report.lost_from);
-    url.searchParams.set("to", report.lost_to);
-    return url.href;
   }
 }
 
-if (typeof window !== "undefined" && document.querySelector("#report-form")) {
-  LostlinePage.page = new LostlinePage(document);
-  LostlinePage.page.start();
-}
+LostlinePage.page = new LostlinePage();

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open counter, {{name}} (fictional demo)</title>
+  <meta name="description" content="Play the desk clerk at {{name}}: hand in an item and see it turn up in Lostline. Fictional demo.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/counter-page.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">{{operator}}</span>
+    <span class="header-note">Open counter, demo only</span>
+  </header>
+  <p class="demo-banner">Fictional demo: a real desk keeps this page for its staff. It forgets everything after two hours.</p>
+  <main>
+    <section class="intro" aria-labelledby="counter-title">
+      <h1 id="counter-title">You are the clerk at the {{short}} desk</h1>
+      <p class="lede">Items often reach a desk days after they are lost. Hand one in here, then go back to <a href="{{lostline_url}}">Lostline</a> and press "Check again".</p>
+    </section>
+    <section class="panel" aria-labelledby="hand-in-title">
+      <h2 id="hand-in-title">Hand in an item</h2>
+      <form id="hand-in-form">
+        <div class="field-row">
+          <div class="field"><label for="category">Item</label><select id="category" name="category"></select></div>
+          <div class="field"><label for="colour">Main colour</label><select id="colour" name="colour"></select></div>
+          <div class="field"><label for="zone">Found in</label><select id="zone" name="zone"></select></div>
+        </div>
+        <div class="field"><label for="secret">What only its owner can know</label><select id="secret" name="secret"></select></div>
+        <div class="actions"><button>Hand it in</button></div>
+      </form>
+      <p id="hand-in-message" role="status"></p>
+    </section>
+    <section class="panel" aria-labelledby="handed-in-title">
+      <h2 id="handed-in-title">Handed in here in the last two hours</h2>
+      <ul id="handed-in-list"></ul>
+    </section>
+    <section class="panel" aria-labelledby="returns-title">
+      <h2 id="returns-title">Your returns at this desk</h2>
+      <ul id="returns-list"></ul>
+    </section>
+  </main>
+  <footer class="site-footer"><p><a href="./">Back to the {{short}} desk</a></p></footer>
+</body>
+</html>

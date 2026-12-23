@@ -19,6 +19,12 @@ export const COLOUR_FAMILY = {
   green: "green", purple: "purple", brown: "brown",
 };
 
+/** What an item is called in public, such as "Blue and grey backpack". */
+export function itemLabel({ colours, category }) {
+  const text = `${colours.join(" and ")} ${category}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**

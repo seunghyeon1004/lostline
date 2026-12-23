@@ -1,46 +1,47 @@
-// Calls this desk's own API. Used by the desk's page, its actions and its bridge, which
-// all run on this desk's origin, so the API needs no CORS header.
-import { DESK } from "./desk-config.js";
+// Calls this desk's own API. The desk's page, its actions and its bridge all run on this
+// desk's origin, so the API needs no CORS header.
 import { isoDay, readableDay } from "./catalog.js";
+import { DESK } from "./desk-config.js";
 
-/**
- * A thin client for POST /api/desk.
- */
 export class DeskClient {
   static API = new URL("/api/desk", import.meta.url).href;
 
   /**
-   * Post one operation to the desk's API.
+   * Ask the desk something that changes nothing.
    *
-   * :param op: search, verify, check_return or return.
-   * :param args: The operation's arguments.
-   * :return: The API's JSON answer. A refusal comes back as {ok: false, reason}.
-   * :raises Error: When the desk cannot be reached or answers with a server error.
+   * :param op: search, item or counter.
+   * :param params: The operation's arguments. A list is sent as repeated parameters.
+   * :return: The desk's JSON answer. A refusal comes back as {ok: false, reason}.
    */
-  static async call(op, args) {
-    const response = await fetch(DeskClient.API, {
+  static read(op, params = {}) {
+    const url = new URL(DeskClient.API);
+    url.searchParams.set("op", op);
+    for (const [name, value] of Object.entries(params)) {
+      for (const entry of [value ?? []].flat()) url.searchParams.append(name, entry);
+    }
+    return DeskClient.request(url);
+  }
+
+  /** Send the desk an answer, a return or a handed-in item: verify, return or hand_in. */
+  static write(op, args) {
+    return DeskClient.request(DeskClient.API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ op, ...args }),
-      credentials: "same-origin",
     });
-    let body = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
-    }
+  }
+
+  /** :raises Error: When the desk cannot be reached or answers with a server error. */
+  static async request(url, options) {
+    const response = await fetch(url, options);
+    const body = await response.json().catch(() => null);
     if (response.status >= 500 || !body) {
       throw new Error(body?.reason || `The desk answered HTTP ${response.status}.`);
     }
     return body;
   }
 
-  /**
-   * The desk's public facts, with today's date (Port Calder keeps UTC).
-   *
-   * :return: Plain JSON.
-   */
+  /** The desk's public facts, with today's date (Port Calder keeps UTC). */
   static info() {
     const today = isoDay(new Date());
     return {
@@ -56,7 +57,7 @@ export class DeskClient {
       holding_days: DESK.holding_days,
       courier: DESK.courier || "No courier: pickup at the counter only.",
       bring: "Photo ID that matches the name on the return request.",
-      page: DESK.origin ? `${DESK.origin}/` : null,
+      page: `${DESK.origin}/`,
     };
   }
 }

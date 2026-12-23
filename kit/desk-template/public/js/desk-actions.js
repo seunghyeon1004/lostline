@@ -1,7 +1,6 @@
 // The desk's actions, defined once. site-actions.js registers them for this desk's own
-// assistant; bridge/bridge-actions.js shares them with other agent sites, such as
-// Lostline. Every action calls this desk's own server: the inventory and the answers
-// never leave it.
+// assistant, and bridge/bridge-actions.js shares them with other agent sites, such as
+// Lostline. Every action calls this desk's own server: its records never leave it.
 import { CATEGORIES, COLOURS } from "./catalog.js";
 import { DeskClient } from "./desk-client.js";
 import { DESK } from "./desk-config.js";
@@ -20,7 +19,7 @@ export class DeskActions {
   static search() {
     return {
       name: "search_found",
-      description: "Search the items this desk has found. Returns at most 3 coarse matches, each with item_ref, label, found day, zone and the question the owner must answer. It never returns what makes an item unique. Changes nothing.",
+      description: "Search the items this desk has found. Returns a few coarse matches, each with item_ref, label, found day and zone. It never returns what makes an item unique. Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -34,29 +33,29 @@ export class DeskActions {
           zones: { type: "array", maxItems: 4, items: { type: "string", maxLength: 60 }, description: `Places where it may have been lost, such as ${DESK.zones.slice(0, 2).join(" or ")}.` },
         },
       },
-      execute: args => DeskClient.call("search", args),
+      execute: args => DeskClient.read("search", args),
     };
   }
 
-  static verify() {
+  /**
+   * Claiming an item always happens in this desk's own form, where the owner answers the
+   * item's question, picks a pickup time and types their contact details.
+   *
+   * :param how: The rest of the definition: description, effect and execute, and for the
+   *   bridge its callers. The form opens in this page, or in a window for another site.
+   */
+  static claim(how) {
     return {
-      name: "verify_ownership",
-      description: "Check the owner's answer to an item's question, on this desk's server. Returns verified with a claim_token and pickup options, not_verified with attempts left, or locked after 3 wrong answers. Never reveals the right answer. Call it once per answer the owner gives; never guess answers yourself.",
-      effect: "read",
+      name: "claim_item",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["item_ref", "answer"],
+        required: ["item_ref"],
         properties: {
-          item_ref: { type: "string", maxLength: 20, description: `Item reference from search_found, such as ${DESK.prefix}-AB12.` },
-          answer: { type: "string", maxLength: 200, description: "The owner's own words, unchanged." },
+          item_ref: { type: "string", maxLength: 20, description: `The item's reference, such as ${DESK.prefix}-AB23.` },
         },
       },
-      execute: args => DeskClient.call("verify", args),
+      ...how,
     };
-  }
-
-  static readsFor(availability) {
-    return [DeskActions.info(), DeskActions.search(), DeskActions.verify()].map(def => availability ? { ...def, ...availability(def.name) } : def);
   }
 }
