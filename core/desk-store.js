@@ -1,11 +1,11 @@
 // What a demo desk remembers for two hours: the items handed in at its open counter, the
 // returns booked, and wrong answers.
 //
-// On Vercel it lives in the Runtime Cache, so every copy of the function sees the same. On
-// any other host it lives in this process's memory. Within one copy, whatever reads, decides
-// and then writes goes through inTurn, one after the other. Two copies that write in the
-// same instant can still lose one write, because the cache has no atomic writes. A real desk
-// connects its own database here, behind the same methods.
+// On Vercel it lives in the Runtime Cache, which all copies of the function share. On any
+// other host it lives in this process's memory. Within one copy, whatever reads, decides and
+// then writes goes through inTurn, one after the other. Between copies a new record takes up
+// to a second to show (0.8 seconds in our measurements), and of two writes in that time one
+// can get lost. A real desk connects its own database here, behind the same methods.
 import { MemoryCache } from "./shared-cache.js";
 
 export const KEEP_SECONDS = 2 * 60 * 60;

@@ -113,8 +113,8 @@ describe("Sam's search", { concurrency: true }, () => {
       await page.waitForTimeout(180);
     }
     await page.waitForSelector(".ns-consent [data-d=allow]");
+    await page.waitForSelector('#count-contacted:text-is("1")');
     assert.equal(await page.locator(".ns-consent-done").count(), 1);
-    assert.equal(await visitor.text("#count-contacted"), "1");
   });
 
   test("The form asks for a desk and a day that has come", async t => {

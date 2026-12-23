@@ -15,6 +15,9 @@ const COMPUTER = { viewport: { width: 1280, height: 900 } };
 // A real phone's browser lays a page out for its narrow screen only if the page asks for it.
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
+/** The live desks show a new record to every copy of their server within about a second. */
+export const settled = () => new Promise(resolve => setTimeout(resolve, ENV === "local" ? 0 : 2000));
+
 /** One visitor: their own browser, and a record of every request and page error. */
 export class Visitor {
   /**

@@ -2,7 +2,7 @@
 // browser remembers.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { claimIn, ORIGINS, SAM, Visitor } from "./harness.mjs";
+import { claimIn, ORIGINS, SAM, settled, Visitor } from "./harness.mjs";
 
 describe("Later the same day", { concurrency: true }, () => {
   test("An item handed in later turns up when the owner checks again", async t => {
@@ -24,6 +24,7 @@ describe("Later the same day", { concurrency: true }, () => {
     await counter.click("text=Hand it in");
     await counter.waitForSelector("#hand-in-message.ok");
     const [ref] = (await counter.innerText("#hand-in-message")).match(/STA-[A-Z2-9]{4}/);
+    await settled();
 
     // A reload keeps the report, so the owner can come back another day.
     await owner.openLostline();
@@ -40,8 +41,10 @@ describe("Later the same day", { concurrency: true }, () => {
     const popup = await owner.openClaimWindow(ref);
     await claimIn(popup, "an origami crane");
     assert.match(await owner.lastAnswer(), /STA-R-[A-Z0-9]{6}/);
+    await settled();
     await other.page.fill("#return-answer", "paper crane");
-    await other.page.click("text=Check my answer");
+    const [reply] = await Promise.all([other.page.waitForResponse(/\/api\/desk$/), other.page.click("text=Check my answer")]);
+    assert.match(await reply.text(), /No item with that reference/);
     await other.page.waitForSelector("text=No item with that reference");
 
     // Nothing new is said to be new twice.
