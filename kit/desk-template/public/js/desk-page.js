@@ -25,7 +25,8 @@ export class DeskPage {
 
   /** Follow a link from Lostline or the claim window: a filled-in search, or one item. */
   openLink(params) {
-    if (params.get("claim")) this.openClaim(params.get("claim"));
+    // The form itself says so when the desk does not have that item.
+    if (params.get("claim")) ClaimForm.open(this.claimPanel, { itemRef: params.get("claim") });
     if (!CATEGORIES.includes(params.get("category"))) return;
     for (const field of ["category", "colour", "lost_from", "lost_to"]) {
       if (params.get(field)) this.form.elements[field].value = params.get(field);

@@ -67,7 +67,7 @@ export class LostlinePage {
       today_readable: readableDay(today),
       yesterday: isoDay(new Date(now.getTime() - 86_400_000)),
       city: "Port Calder (fictional demo city)",
-      desks: DESKS.map(({ name, tool, zones, hours, phone, page }) => ({ desk: name, tool, places: zones, hours, phone, page })),
+      desks: DESKS.map(({ name, tool, prefix, zones, hours, phone, page }) => ({ desk: name, tool, item_letters: prefix, places: zones, hours, phone, page })),
       categories: CATEGORIES,
       report: this.memory.report,
       desks_last_asked: this.memory.checkedAt,

@@ -1,84 +1,142 @@
+// A desk's API over HTTP: who may call it, what it answers, and what it remembers.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createDeskHandler } from "../../core/desk-api.js";
-import { makeClaimToken } from "../../core/desk-core.js";
+import { DeskStore, KEEP_SECONDS, MemoryCache } from "../../core/desk-store.js";
 
-const NOW = new Date("2026-12-11T10:30:00Z");
 const SECRET = "test-secret-not-real-1234";
-const config = JSON.parse(await readFile(new URL("../../kit/desks.config.json", import.meta.url), "utf8"));
-const desk = config.desks.find(d => d.id === "calder_metro");
+const CONTACT = { name: "Demo Person", phone: "+1 555 0100 999", email: "demo@example.com" };
+const { desks } = JSON.parse(await readFile(new URL("../../kit/desks.config.json", import.meta.url), "utf8"));
+const desk = desks.find(entry => entry.id === "calder_metro");
 const inventory = JSON.parse(await readFile(new URL("../../data/inventory/calder_metro.json", import.meta.url), "utf8")).items;
-const hero = inventory.find(i => i.demo === "hero");
+const hero = inventory.find(item => item.demo === "hero");
 
-function handler(secret = SECRET) {
-  return createDeskHandler({ desk, inventory, getSecret: () => secret, clock: () => NOW });
-}
-
-function post(body, headers = {}) {
-  return new Request("https://desk.example/api/desk", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-real-ip": "203.0.113.5", ...headers },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
-}
-
-test("search over HTTP returns coarse matches and no CORS header", async () => {
-  const res = await handler()(post({ op: "search", category: "backpack", colours: ["blue"], lost_from: "2026-12-10" }));
-  assert.equal(res.status, 200);
-  assert.equal(res.headers.get("access-control-allow-origin"), null);
-  const body = await res.json();
-  assert.equal(body.matches[0].item_ref, hero.id);
-  assert.ok(!JSON.stringify(body).includes("whistle"));
-});
-
-test("the API refuses GET, non-JSON, cross-site browsers, bad JSON, big bodies and unknown ops", async () => {
-  const h = handler();
-  assert.equal((await h(new Request("https://desk.example/api/desk"))).status, 405);
-  assert.equal((await h(post({ op: "search" }, { "content-type": "text/plain" }))).status, 415);
-  assert.equal((await h(post({ op: "search" }, { "sec-fetch-site": "cross-site" }))).status, 403);
-  assert.equal((await h(post("{nope"))).status, 400);
-  assert.equal((await h(post("[1]"))).status, 400);
-  assert.equal((await h(post({ op: "search", pad: "x".repeat(5000) }))).status, 413);
-  assert.equal((await (await h(post({ op: "explode" }))).json()).field, "op");
-});
-
-test("without a server secret the desk fails closed", async () => {
-  const res = await handler("")(post({ op: "verify", item_ref: hero.id, answer: "brass whistle" }));
-  assert.equal(res.status, 503);
-});
-
-test("verify, check_return and return work end to end over HTTP", async () => {
-  const h = handler();
-  const verified = await (await h(post({ op: "verify", item_ref: hero.id, answer: "a small brass whistle" }))).json();
-  assert.equal(verified.result, "verified");
-  assert.equal(verified.claim_token, makeClaimToken(SECRET, hero.id, NOW));
-  const check = await (await h(post({ op: "check_return", item_ref: hero.id, claim_token: verified.claim_token }))).json();
-  assert.equal(check.ok, true);
-  assert.equal(check.label, "Blue backpack");
-  const slot = check.pickup_options[0].id;
-  const contact = { name: "Demo Person", phone: "+1 555 0100 999", email: "demo@example.com" };
-  const done = await (await h(post({ op: "return", item_ref: hero.id, claim_token: verified.claim_token, slot, contact }))).json();
-  assert.equal(done.ok, true);
-  assert.match(done.receipt.request_id, /^MET-R-/);
-  assert.ok(!JSON.stringify(done).includes("Demo Person"));
-  const badToken = await (await h(post({ op: "check_return", item_ref: hero.id, claim_token: "AAAA-AAAA-AAAA" }))).json();
-  assert.equal(badToken.field, "claim_token");
-});
-
-test("the attempt limit is per caller address", async () => {
-  const h = handler();
-  for (let i = 0; i < 3; i++) {
-    await h(post({ op: "verify", item_ref: hero.id, answer: "red carabiner" }, { "x-real-ip": "198.51.100.7" }));
+/** A desk with its own clock and memory. copy() is another copy of its function. */
+class Desk {
+  constructor(secret = SECRET) {
+    this.now = Date.parse("2026-12-11T10:30:00Z");
+    this.secret = secret;
+    this.cache = new MemoryCache(() => this.now);
+    this.handler = this.copy();
   }
-  const locked = await (await h(post({ op: "verify", item_ref: hero.id, answer: "brass whistle" }, { "x-real-ip": "198.51.100.7" }))).json();
-  assert.equal(locked.result, "locked");
-  const other = await (await h(post({ op: "verify", item_ref: hero.id, answer: "brass whistle" }, { "x-real-ip": "198.51.100.8" }))).json();
-  assert.equal(other.result, "verified");
+
+  copy() {
+    return createDeskHandler({ desk, inventory, getSecret: () => this.secret, store: new DeskStore(this.cache), clock: () => new Date(this.now) });
+  }
+
+  send(request, handler = this.handler) {
+    return handler(request);
+  }
+
+  async read(query, visitor = "a") {
+    return (await this.send(get(query, { "x-real-ip": visitor }))).json();
+  }
+
+  async write(body, visitor = "a", handler = this.handler) {
+    return (await this.send(post(body, { "x-real-ip": visitor }), handler)).json();
+  }
+
+  /** Prove and book an item, as the claim form does. */
+  async claim(itemRef, answer, visitor) {
+    const { claim_token, pickup_options } = await this.write({ op: "verify", item_ref: itemRef, answer }, visitor);
+    return this.write({ op: "return", item_ref: itemRef, claim_token, slot: pickup_options?.[0].id, contact: CONTACT }, visitor);
+  }
+}
+
+const URL_BASE = "https://desk.example/api/desk";
+const get = (query, headers = {}) => new Request(`${URL_BASE}?${query}`, { headers });
+const post = (body, headers = {}) => new Request(URL_BASE, {
+  method: "POST",
+  headers: { "content-type": "application/json", ...headers },
+  body: typeof body === "string" ? body : JSON.stringify(body),
+});
+const SEARCH = "op=search&category=backpack&colours=blue&lost_from=2026-12-10";
+const HAND_IN = { op: "hand_in", category: "umbrella", colour: "green", zone: "Central Station", question: "tied", answer: "crane" };
+const FIND_IT = "op=search&category=umbrella&colours=green&lost_from=2026-12-11";
+
+test("a search returns coarse matches and no CORS header", async () => {
+  const response = await new Desk().send(get(SEARCH));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  const body = await response.json();
+  assert.equal(body.matches[0].item_ref, hero.id);
+  assert.ok(!/whistle|zip/.test(JSON.stringify(body)), "neither the answer nor the question");
 });
 
-test("info returns the desk's public facts", async () => {
-  const body = await (await handler()(post({ op: "info" }))).json();
-  assert.equal(body.desk, desk.name);
-  assert.equal(body.today, "2026-12-11");
+test("the API refuses other sites, other methods, other formats, bad JSON and unknown operations", async () => {
+  const api = new Desk();
+  const status = async request => (await api.send(request)).status;
+  assert.equal(await status(get(SEARCH, { "sec-fetch-site": "cross-site" })), 403);
+  assert.equal(await status(post({ op: "verify" }, { "sec-fetch-site": "cross-site" })), 403);
+  assert.equal(await status(new Request(URL_BASE, { method: "PUT" })), 405);
+  assert.equal(await status(post({ op: "verify" }, { "content-type": "text/plain" })), 415);
+  assert.equal(await status(post({ op: "verify", pad: "x".repeat(5000) })), 413);
+  assert.equal(await status(post("{nope")), 400);
+  assert.equal(await status(post("[1]")), 400);
+  assert.equal((await api.write({ op: "search" })).field, "op");
+  assert.equal((await api.read("op=verify")).field, "op");
+});
+
+test("without a server secret nothing can be proved, booked or handed in", async () => {
+  const api = new Desk("");
+  for (const op of ["verify", "return", "hand_in"]) assert.equal((await api.send(post({ op }))).status, 503);
+  assert.equal((await api.read(SEARCH)).ok, true);
+});
+
+test("an owner proves and books a return, and the desk keeps no contact details", async () => {
+  const api = new Desk();
+  const booked = await api.claim(hero.id, "a small brass whistle", "a");
+  assert.match(booked.receipt.request_id, /^MET-R-/);
+  const kept = JSON.stringify([booked, ...api.cache.entries.values()]);
+  for (const value of [...Object.values(CONTACT), "whistle"]) assert.ok(!kept.includes(value), value);
+
+  const again = await api.claim(hero.id, "a small brass whistle", "a");
+  assert.deepEqual([again.already_booked, again.receipt], [true, booked.receipt]);
+  assert.equal((await api.claim(hero.id, "a small brass whistle", "b")).ok, true, "the next visitor of the demo can try it too");
+  assert.equal((await api.read("op=counter", "a")).your_returns.length, 1);
+  assert.equal((await api.read("op=counter", "c")).your_returns.length, 0);
+});
+
+test("wrong answers count per visitor, across every copy of the function", async () => {
+  const api = new Desk();
+  const guess = (answer, visitor) => api.write({ op: "verify", item_ref: hero.id, answer }, visitor, api.copy());
+  for (const left of [2, 1]) assert.equal((await guess("red carabiner", "a")).attempts_left, left);
+  assert.equal((await guess("red carabiner", "a")).result, "locked");
+  assert.equal((await guess("brass whistle", "a")).result, "locked");
+  assert.equal((await guess("brass whistle", "b")).result, "verified");
+  api.now += 16 * 60_000;
+  assert.equal((await guess("brass whistle", "a")).result, "verified");
+});
+
+test("an item handed in at the counter goes to one owner, and is forgotten after two hours", async () => {
+  const api = new Desk();
+  assert.equal((await api.read(FIND_IT)).matches.length, 0);
+  const { item, question } = await api.write(HAND_IN, "clerk");
+  assert.equal(question, "What is tied to it?");
+  assert.deepEqual((await api.read(FIND_IT, "owner")).matches.map(match => match.item_ref), [item.item_ref]);
+  assert.ok(!JSON.stringify(await api.read("op=counter")).includes('"accept"'), "the counter lists no private answer");
+
+  // Two people prove it at the same time. The second one is refused.
+  const late = await api.write({ op: "verify", item_ref: item.item_ref, answer: "paper crane" }, "late");
+  assert.equal((await api.claim(item.item_ref, "an origami crane", "owner")).ok, true);
+  const refused = await api.write({ op: "return", item_ref: item.item_ref, claim_token: late.claim_token, slot: late.pickup_options[0].id, contact: CONTACT }, "late");
+  assert.match(refused.reason, /already booked/);
+  assert.equal((await api.read(FIND_IT, "late")).matches.length, 0);
+
+  await api.write(HAND_IN, "clerk");
+  api.now += KEEP_SECONDS * 1000;
+  assert.equal((await api.read(FIND_IT)).matches.length, 0);
+});
+
+test("one visitor can hand in six items and no more", async () => {
+  const api = new Desk();
+  for (let i = 0; i < 6; i++) assert.equal((await api.write(HAND_IN, "a")).ok, true);
+  assert.match((await api.write(HAND_IN, "a")).reason, /six|6/);
+  assert.equal((await api.write(HAND_IN, "b")).ok, true);
+});
+
+test("info gives the desk's public facts", async () => {
+  const body = await new Desk().read("op=info");
+  assert.deepEqual([body.desk, body.today], [desk.name, "2026-12-11"]);
 });

@@ -1,0 +1,40 @@
+// A visitor with their own AI key, whose provider fails in the middle of a claim.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { claimIn, KEY, SAM, useOwnKey, Visitor } from "./harness.mjs";
+
+test("A claim survives a provider that is rate limited and then down", async t => {
+  // The desk agent's claim call: one 429, then 503 until every retry has failed once.
+  const faults = [429, 503, 503, 503];
+  const visitor = await Visitor.arrive(t, {
+    prepare: context => useOwnKey(context, body => {
+      const isDesk = /lost-property desk of/.test(JSON.stringify(body.messages[0]));
+      const claims = /CLAIM item=/.test(JSON.stringify(body.messages.at(-1)));
+      return isDesk && claims && faults.length ? { status: faults.shift() } : null;
+    }),
+  });
+  await visitor.openLostline();
+  await visitor.say(SAM);
+  await visitor.answerCards(["allow", "allow", "allow"]);
+  await visitor.lastAnswer();
+  await visitor.page.click('.match[data-item="STA-UGXC"] button');
+  await visitor.answerCards(["allow"]);
+  await visitor.page.waitForSelector(".retry-step", { timeout: 45_000 });
+  assert.equal(faults.length, 0);
+
+  // The same step again: the desk was allowed for it, so there is no second card.
+  const cards = await visitor.page.locator(".ns-consent:not(.ns-action-window)").count();
+  const opened = visitor.context.waitForEvent("page");
+  await visitor.page.click(".retry-step");
+  await visitor.page.click(".ns-action-window [data-d=open]");
+  const popup = await opened;
+  await popup.waitForSelector("#return-answer");
+  assert.equal(await visitor.page.locator(".ns-consent:not(.ns-action-window)").count(), cards);
+  await claimIn(popup, "a teddy bear");
+  assert.match(await visitor.lastAnswer(), /STA-R-[A-Z0-9]{6}/);
+
+  // The key goes to the visitor's provider only.
+  const withKey = visitor.requests.filter(({ url, headers, body }) => (url + JSON.stringify(headers) + body).includes(KEY));
+  assert.ok(withKey.length > 0);
+  assert.ok(withKey.every(({ url }) => url.startsWith("https://llm.e2e.invalid/")));
+});

@@ -85,8 +85,7 @@ How to work:
 - When they say an item is theirs, call only its desk, with exactly: CLAIM item=ITEM_REF. The desk's own window asks for proof, pickup and contact details. Then report the request number and pickup, or why nothing was booked.
 - Never ask for proof or contact details. If the visitor writes any, do not repeat it or send it on: it belongs only in the desk's window.
 - When they ask if anything turned up, call website_check_again and report new_items.
-Desks and how their item references start:
-${desks.map(desk => `- ${desk.tool}: ${desk.name} (${desk.prefix}-)`).join("\n")}
+- An item reference starts with its desk's letters: ${desks.map(desk => `${desk.prefix}- ${desk.tool}`).join(", ")}.
 {partner_rules}
 {cruse_rules}
 """,

@@ -2,6 +2,7 @@
 // take. Every scenario runs against the real sites, their real servers and the real runtime.
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
+import { reply, toSse } from "../../core/demo-model.js";
 
 export const ENV = process.env.LOSTLINE_ENV || "local";
 export const ORIGINS = JSON.parse(await readFile(new URL("../../kit/origins.json", import.meta.url), "utf8"))[ENV];
@@ -18,6 +19,8 @@ export class Visitor {
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const context = await browser.newContext({ viewport, userAgent: `Lostline test, ${name}` });
+    // Every step is quick here, so a broken one should say so quickly.
+    context.setDefaultTimeout(10_000);
     const visitor = new Visitor(context);
     context.on("page", page => {
       page.on("pageerror", error => visitor.errors.push(error.message));
@@ -73,6 +76,33 @@ export class Visitor {
   text(selector) {
     return this.page.locator(selector).innerText();
   }
+}
+
+const ROUTER = "https://llm.e2e.invalid/v1";
+export const KEY = "e2e-key-123456789";
+
+/**
+ * Give the visitor their own AI provider and key. The provider answers with the demo
+ * model's rules, unless the scenario decides otherwise.
+ *
+ * :param decide: decide(body) returns {status} for a provider error, a reply to use
+ *   instead, or nothing.
+ */
+export async function useOwnKey(context, decide = () => null) {
+  const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-expose-headers": "Retry-After" };
+  await context.route(`${ROUTER}/**`, route => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (request.url().endsWith("/models")) return route.fulfill({ headers, json: { data: [{ id: "m1" }] } });
+    const body = request.postDataJSON();
+    const decided = decide(body);
+    if (decided?.status) return route.fulfill({ status: decided.status, headers: { ...headers, "retry-after": "0" }, json: { error: { message: "Injected by the test", code: decided.status } } });
+    return route.fulfill({ headers: { ...headers, "content-type": "text/event-stream" }, body: toSse(decided || reply(body), "m1") });
+  });
+  await context.addInitScript(([router, key]) => {
+    const updatedAt = new Date().toISOString();
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [{ id: "e2e", name: "E2E", key, model: "m1", router, runner: false, updatedAt }] }));
+  }, [ROUTER, KEY]);
 }
 
 /** Answer an item's question in the desk's form, then book its return. */

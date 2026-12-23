@@ -67,9 +67,9 @@ class CallerScript {
   constructor(turn) {
     Object.assign(this, turn);
     this.words = this.request.toLowerCase();
-    // The instructions list each desk's tool, name and item prefix, as a model would read them.
-    this.desks = [...this.system.matchAll(/^- (\w+): (.+) \(([A-Z]{3})-\)$/gm)]
-      .map(([, tool, name, prefix]) => ({ tool, name, prefix }));
+    // The instructions give each desk's letters and tool, as a model would read them.
+    const [, list = ""] = /starts with its desk's letters: (.+)\.$/m.exec(this.system) || [];
+    this.desks = [...list.matchAll(/([A-Z]{3})- (\w+)/g)].map(([, prefix, tool]) => ({ prefix, tool }));
   }
 
   next() {
@@ -112,7 +112,9 @@ class CallerScript {
   /** "That's mine", with no reference: the item listed before, when it is clear which. */
   claimListed() {
     let refs = this.refsIn(this.said);
-    const named = this.desks.filter(desk => desk.name.toLowerCase().split(/\W+/).some(word => word.length > 4 && word !== "property" && this.words.includes(word)));
+    // A word that only one desk's name has, such as "metro" or "stadium", picks that desk.
+    const isOwn = word => this.desks.filter(desk => desk.tool.split("_").includes(word)).length === 1;
+    const named = this.desks.filter(desk => desk.tool.split("_").some(word => isOwn(word) && this.words.includes(word)));
     if (named.length) refs = refs.filter(ref => named.some(desk => desk.prefix === ref.slice(0, 3)));
     if (refs.length === 1) return this.claim(refs[0]);
     return say(refs.length ? `Which one? Press "Claim this" on its card, or type its reference, such as ${refs[0]}.` : CallerScript.HELP);

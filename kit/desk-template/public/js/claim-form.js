@@ -52,6 +52,7 @@ export class ClaimForm {
     }
     if (!item.ok) return this.stop("We cannot open this claim", item.reason);
     this.item = item;
+    this.itemRef = item.item_ref;
     this.askQuestion();
   }
 
@@ -60,7 +61,7 @@ export class ClaimForm {
     const form = this.form("Check my answer", [
       el("p", `${this.item.label} (${this.item.item_ref}), found ${this.item.found_day}, ${this.item.zone}.`),
       answer.row,
-      el("p", "Only the owner can know this, so we never show it to anyone. After 3 wrong answers the item is locked for 15 minutes.", "note"),
+      el("p", "Answer in a few words, with a colour or material if it has one. After 3 wrong answers the item is locked for 15 minutes.", "note"),
     ]);
     this.show("Is this yours?", form, async () => {
       const result = await DeskClient.write("verify", { item_ref: this.itemRef, answer: answer.input.value });

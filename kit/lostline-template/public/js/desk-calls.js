@@ -42,6 +42,12 @@ export class DeskCalls {
       plan.forEach(({ entry }, index) => this.onReceipt(entry, receipts?.[index]));
       return receipts;
     };
+    // The visitor agreed to this desk's address. A redirect would take them somewhere else.
+    const fetchFile = window.fetch;
+    window.fetch = (input, init) => {
+      const { host } = new URL(input.url ?? input, location);
+      return fetchFile(input, DESKS.some(desk => desk.host === host) ? { ...init, redirect: "error" } : init);
+    };
     trace.addEventListener("event", ({ detail }) => {
       // An answered call is finished: the same request later asks the visitor again.
       if (detail.kind === "remote_call" && detail.phase === "end" && detail.status === "ok") {

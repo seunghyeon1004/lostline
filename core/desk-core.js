@@ -426,7 +426,7 @@ export function verifyOwnership(items, args, env) {
   const answer = String(args?.answer || "");
   const item = items.find(entry => entry.id === cleanRef(args?.item_ref));
   if (!item) {
-    return { ok: false, reason: "No item with that reference at this desk. Use an item_ref from search_found.", field: "item_ref" };
+    return { ok: false, reason: "No item with that reference at this desk.", field: "item_ref" };
   }
   if (!answer.trim()) {
     return { ok: false, reason: "Give the owner's answer to the item's question.", field: "answer" };
