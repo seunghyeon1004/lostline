@@ -27,12 +27,13 @@ const MAX_BODY = 4096;
 const MAX_HAND_INS_PER_VISITOR = 6;
 
 class DeskApi {
-  constructor({ desk, inventory, getSecret, store, clock }) {
+  constructor({ desk, inventory, getSecret, store, clock, onBooked }) {
     this.desk = desk;
     this.inventory = inventory;
     this.getSecret = getSecret;
     this.store = store;
     this.clock = clock;
+    this.onBooked = onBooked;
     this.limiter = new AttemptLimiter();
   }
 
@@ -150,6 +151,7 @@ class DeskApi {
     const single = handedIn.some(item => item.id === itemRef);
     const earlier = (await this.store.bookings()).find(b => b.receipt.item_ref === itemRef && (single || b.visitor === visitor));
     if (!earlier) {
+      await this.onBooked({ receipt: result.receipt, contact: args.contact });
       await this.store.book({ visitor, receipt: result.receipt });
       return result;
     }
@@ -175,12 +177,14 @@ class DeskApi {
 /**
  * Make the request handler for one desk.
  *
- * :param options: {desk, inventory, getSecret, store, clock}. The secret is read on each
- *   request, so a missing one fails closed.
+ * :param options: {desk, inventory, getSecret, store, clock, onBooked}. The secret is read
+ *   on each request, so a missing one fails closed. onBooked({receipt, contact}) hands a
+ *   booking to the desk's staff. Nothing else keeps the contact details, and if it throws,
+ *   nothing is booked.
  * :return: An async function (Request) -> Response.
  */
-export function createDeskHandler({ desk, inventory, getSecret, store = new DeskStore(), clock = () => new Date() }) {
-  const api = new DeskApi({ desk, inventory, getSecret, store, clock });
+export function createDeskHandler({ desk, inventory, getSecret, store = new DeskStore(), clock = () => new Date(), onBooked = () => {} }) {
+  const api = new DeskApi({ desk, inventory, getSecret, store, clock, onBooked });
   return request => api.handle(request);
 }
 

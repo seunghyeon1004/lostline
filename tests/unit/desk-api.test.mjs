@@ -18,11 +18,12 @@ class Desk {
     this.now = Date.parse("2026-12-11T10:30:00Z");
     this.secret = secret;
     this.cache = new MemoryCache(() => this.now);
+    this.staff = [];
     this.handler = this.copy();
   }
 
   copy() {
-    return createDeskHandler({ desk, inventory, getSecret: () => this.secret, store: new DeskStore(this.cache), clock: () => new Date(this.now) });
+    return createDeskHandler({ desk, inventory, getSecret: () => this.secret, store: new DeskStore(this.cache), clock: () => new Date(this.now), onBooked: booking => this.staff.push(booking) });
   }
 
   send(request, handler = this.handler) {
@@ -90,9 +91,10 @@ test("an owner proves and books a return, and the desk keeps no contact details"
   assert.match(booked.receipt.request_id, /^MET-R-/);
   const kept = JSON.stringify([booked, ...api.cache.entries.values()]);
   for (const value of [...Object.values(CONTACT), "whistle"]) assert.ok(!kept.includes(value), value);
+  assert.deepEqual(api.staff, [{ receipt: booked.receipt, contact: CONTACT }]);
 
   const again = await api.claim(hero.id, "a small brass whistle", "a");
-  assert.deepEqual([again.already_booked, again.receipt], [true, booked.receipt]);
+  assert.deepEqual([again.already_booked, again.receipt, api.staff.length], [true, booked.receipt, 1]);
   assert.equal((await api.claim(hero.id, "a small brass whistle", "b")).ok, true, "the next visitor of the demo can try it too");
   assert.equal((await api.read("op=counter", "a")).your_returns.length, 1);
   assert.equal((await api.read("op=counter", "c")).your_returns.length, 0);

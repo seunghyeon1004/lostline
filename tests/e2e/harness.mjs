@@ -43,9 +43,13 @@ export class Visitor {
     await this.page.waitForFunction(() => /^Ready/.test(document.querySelector("#assistant-status").textContent));
   }
 
+  /** Send a message, and wait until it is in the chat and the agents have started. */
   async say(text) {
+    const sent = this.page.locator("#ns-msgs .ns-msg.user");
+    const before = await sent.count();
     await this.page.fill("#ns-input", text);
     await this.page.click("#ns-send");
+    await sent.nth(before).waitFor();
   }
 
   /** Answer the consent cards one by one, such as ["allow", "decline"]. */
@@ -93,7 +97,7 @@ export async function useOwnKey(context, decide = () => null) {
   await context.route(`${ROUTER}/**`, route => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    if (request.url().endsWith("/models")) return route.fulfill({ headers, json: { data: [{ id: "m1" }] } });
+    if (request.url().endsWith("/models")) return setTimeout(() => route.fulfill({ headers, json: { data: [{ id: "m1" }] } }), 200);
     const body = request.postDataJSON();
     const decided = decide(body);
     if (decided?.status) return route.fulfill({ status: decided.status, headers: { ...headers, "retry-after": "0" }, json: { error: { message: "Injected by the test", code: decided.status } } });

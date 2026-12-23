@@ -9,6 +9,13 @@ const DEMO = "Ready. This is a scripted demo, not an AI model, so it follows sim
 const NEEDS_KEY = "This model needs your AI provider's key. Add it in AI model settings below. The rest of the page works without it.";
 const FAILED = "The assistant could not load. The rest of this page works without it.";
 
+// With a visitor's own key, the runtime asks the provider for its models before each
+// message, so the agents start a moment after a button is pressed. The buttons rest from
+// the press on, or a second press would send the message twice. If the agents have not
+// started after this long, the message was not sent.
+const START_MS = 5000;
+let starting = 0;
+
 /**
  * Boot the runtime in #agent-app and say in #assistant-status how it went.
  *
@@ -26,7 +33,7 @@ export async function bootAssistant({ greeting, ready }) {
     const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
     if (!needsKey) document.querySelector("#ns-msgs .ns-msg.bot").textContent = greeting;
     status.textContent = needsKey ? NEEDS_KEY : engine.mockLLM ? DEMO : ready;
-    new MutationObserver(refreshButtons).observe(document.querySelector(".ns-inputbar"), { attributeFilter: ["data-turn-active"] });
+    new MutationObserver(() => setStarting(false)).observe(document.querySelector(".ns-inputbar"), { attributeFilter: ["data-turn-active"] });
     refreshButtons();
     return { engine, trace };
   } catch (error) {
@@ -36,9 +43,15 @@ export async function bootAssistant({ greeting, ready }) {
   }
 }
 
-/** Whether the chat can take a new message: it has loaded and no turn is running. */
+/** Whether the chat can take a new message: it has loaded and no agent is working. */
 function chatIsFree() {
-  return document.querySelector(".ns-inputbar")?.dataset.turnActive === "false";
+  return !starting && document.querySelector(".ns-inputbar")?.dataset.turnActive === "false";
+}
+
+function setStarting(on) {
+  clearTimeout(starting);
+  starting = on ? setTimeout(setStarting, START_MS, false) : 0;
+  refreshButtons();
 }
 
 function refreshButtons() {
@@ -61,6 +74,7 @@ export function messageButton(label, message, className = "secondary") {
   button.addEventListener("click", () => {
     if (!chatIsFree()) return;
     document.querySelector("#ns-input").value = typeof message === "function" ? message() : message;
+    setStarting(true);
     document.querySelector("#ns-send").click();
     document.querySelector("#agent-app").scrollIntoView({ block: "nearest" });
   });

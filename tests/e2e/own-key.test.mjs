@@ -38,3 +38,16 @@ test("A claim survives a provider that is rate limited and then down", async t =
   assert.ok(withKey.length > 0);
   assert.ok(withKey.every(({ url }) => url.startsWith("https://llm.e2e.invalid/")));
 });
+
+test("Pressing an example twice sends it once", async t => {
+  // With the visitor's own key, the runtime asks the provider for its models first.
+  const visitor = await Visitor.arrive(t, { prepare: context => useOwnKey(context) });
+  await visitor.openLostline();
+  await visitor.page.locator("#examples button:last-child").evaluate(button => [button.click(), button.click()]);
+  await visitor.page.waitForSelector("#ns-msgs .ns-msg.user");
+  await visitor.lastAnswer();
+  await visitor.page.waitForTimeout(500);
+  assert.equal(await visitor.page.locator("#ns-msgs .ns-msg.user").count(), 1);
+  await visitor.page.click("#examples button:last-child");
+  await visitor.page.locator("#ns-msgs .ns-msg.user").nth(1).waitFor();
+});
