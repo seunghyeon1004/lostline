@@ -3,94 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lostline: lost and found across Port Calder, with no platform in the middle</title>
-  <meta name="description" content="Describe what you lost once. Lostline's agent asks each lost-property desk on your route, on its own site, after you agree. Fictional demo city.">
+  <title>Lostline | Lost and found in Port Calder</title>
+  <meta name="description" content="Describe what you lost once. Lostline asks each lost property desk on your route, on its own site, after you agree. Fictional demo city.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/lostline-page.js"></script>
   <script type="module" src="site.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <span class="brand">Lostline</span>
-    <span class="header-note">Lost and found across independent desks</span>
+<body class="caller">
+  <header class="mast">
+    <div class="wrap">
+      <h1 id="page-title">
+        <svg aria-hidden="true" viewBox="0 0 52 52" fill="var(--signal)" stroke="currentColor" stroke-width="7">
+          <path fill="none" d="M11 11v19a11 11 0 0 0 11 11h19"/>
+          <circle cx="11" cy="11" r="7"/><circle cx="41" cy="41" r="7"/>
+        </svg>
+        Lostline
+      </h1>
+      <p class="mission"><strong>Lost something on the way?</strong> Describe it once. We ask each desk on your route, on its own site, only after you say yes.</p>
+      <p class="demo-banner"><strong>Fictional demo</strong> Port Calder, its desks and items are invented. Use fake details only.</p>
+    </div>
   </header>
-  <p class="demo-banner">Fictional demo: Port Calder, its desks and every item are invented. Do not type real personal details.</p>
-  <main class="lostline">
-    <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">Lost something on the way through Port Calder?</h1>
-      <p class="lede">The airport, the metro, the stadium and the cab co-op each keep their own lost property. None of them can publish it, or anyone could claim your bag. Describe your item once, and Lostline asks each desk on your route, on that desk's own site, after you agree. You prove it is yours to that desk alone.</p>
-    </section>
-
+  <main class="lostline wrap">
     <section class="persona" aria-labelledby="sam-title">
-      <h2 id="sam-title">Try it as Sam</h2>
-      <p>Sam landed yesterday, took metro Line 2 to the stadium and got home without a blue backpack. Only Sam knows what hangs on its zip: a small brass whistle.</p>
+      <div class="story">
+        <svg class="bag" aria-hidden="true" viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+          <path d="M32 14V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v5M17 37Q4 42 8 67q0 7 10 7"/>
+          <path fill="var(--bag-shadow)" d="M13 68l2-29Q17 12 37 12h9q20 0 22 27l2 29q1 12-11 12H24Q12 80 13 68Z"/>
+          <path fill="var(--bag-blue)" d="M24 79q-5-2-4-11l2-29q2-27 23-27 21 0 23 27l2 29q1 12-11 12H24Z"/>
+          <path d="M28 39q1-18 17-18t17 18"/>
+          <path fill="var(--bag-shadow)" d="M30 52q0-5 5-5h20q5 0 5 5l1 15q0 5-5 5H34q-5 0-5-5Z"/>
+          <path d="M30 55h30M37 55v6M62 36l9 9"/>
+          <path fill="var(--signal)" d="M69 43a7 7 0 1 0 8 10l6-9-6-4-3 5Z"/>
+          <circle cx="70" cy="50" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+        <div>
+          <h2 id="sam-title">Try it as Sam</h2>
+          <p>Yesterday Sam took Line 2 from the airport to the stadium and lost a <strong>blue backpack</strong>. A small brass whistle hangs on the zip.</p>
+        </div>
+      </div>
       <div id="examples" class="examples"></div>
     </section>
 
     <div class="layout">
-      <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Lostline</h2>
-        <p id="assistant-status" class="assistant-note" role="status">Connecting the assistant…</p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="settings"></div>
-          <details class="agents-panel">
-            <summary>Agents at work</summary>
-            <div data-ns-slot="agents"></div>
-          </details>
-        </div>
-      </section>
-
-      <div class="side">
-        <section class="panel" aria-labelledby="desks-title">
-          <h2 id="desks-title">Desks on your route</h2>
-          <p id="report-summary" class="note" role="status"></p>
-          <div id="report-actions" class="actions" hidden></div>
-          <details class="report-form">
-            <summary>Use a form instead</summary>
-            <form id="report-form">
-              <div class="field-row">
-                <div class="field"><label for="category">What</label><select id="category" name="category"></select></div>
-                <div class="field"><label for="colour">Colour</label><select id="colour" name="colour"></select></div>
-              </div>
-              <div class="field-row">
-                <div class="field"><label for="lost_from">Lost from</label><input id="lost_from" name="lost_from" type="date"></div>
-                <div class="field"><label for="lost_to">Until</label><input id="lost_to" name="lost_to" type="date"></div>
-              </div>
-              <fieldset>
-                <legend>Your route</legend>
-                <div id="route-options"></div>
-              </fieldset>
-              <div class="actions"></div>
-            </form>
-          </details>
-          <ul id="desk-list" class="desk-list"></ul>
+      <div class="talk">
+        <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+          <div class="section-head">
+            <h2 id="assistant-heading">Ask Lostline</h2>
+            <a class="jump" href="#desks-title"><span>See desks</span><span>See matches</span></a>
+          </div>
+          <p id="assistant-status" class="assistant-note" role="status">Connecting the assistant…</p>
+          <label class="visually-hidden" for="ns-input">Message to Lostline</label>
+          <div id="agent-app">
+            <div data-ns-slot="chat"></div>
+            <details class="settings">
+              <summary>AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+            <details class="agents-panel">
+              <summary>Agents at work</summary>
+              <div data-ns-slot="agents"></div>
+            </details>
+            <div data-ns-slot="header"></div>
+          </div>
         </section>
-
         <section id="returns" class="panel" aria-labelledby="returns-title" hidden>
           <h2 id="returns-title">Returns you booked</h2>
           <ul id="receipt-list" class="receipt-list"></ul>
-          <p class="note">Your contact details went only to that desk, typed in its own window.</p>
+          <p class="note">Only the desk received your contact details.</p>
         </section>
       </div>
-    </div>
 
+      <div class="side">
+        <section class="panel route" aria-labelledby="desks-title">
+          <div class="section-head">
+            <h2 id="desks-title" tabindex="-1">Desks on your route</h2>
+            <p class="note">A stop fills in when you say yes to that desk.</p>
+          </div>
+          <ul id="desk-list" class="desk-list"></ul>
+          <div class="report">
+            <p id="report-summary" class="note" role="status"></p>
+            <div id="report-actions" class="actions" hidden></div>
+            <details class="report-form">
+              <summary>Use a form instead</summary>
+              <form id="report-form">
+                <div class="field-row">
+                  <div class="field"><label for="category">What</label><select id="category" name="category"></select></div>
+                  <div class="field"><label for="colour">Colour</label><select id="colour" name="colour"></select></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="lost_from">Lost from</label><input id="lost_from" name="lost_from" type="date"></div>
+                  <div class="field"><label for="lost_to">Until</label><input id="lost_to" name="lost_to" type="date"></div>
+                </div>
+                <fieldset>
+                  <legend>Your route</legend>
+                  <div id="route-options"></div>
+                </fieldset>
+                <div class="actions"></div>
+              </form>
+            </details>
+          </div>
+        </section>
+        <p class="privacy">Claim an item in the desk’s own window. Only that desk sees your proof and contact details.</p>
+      </div>
+    </div>
+    <h2 id="more-title">More examples</h2>
     <section class="panel trace" aria-labelledby="trace-title">
       <h2 id="trace-title">What left your browser</h2>
-      <p class="note">Read from the runtime's own trace, not from an AI's words.</p>
       <dl class="counters">
         <div><dt>Desk sites contacted</dt><dd id="count-contacted">0</dd></div>
         <div><dt>Desks you declined</dt><dd id="count-declined">0</dd></div>
         <div><dt>Model calls go to</dt><dd id="router-host">nobody yet</dd></div>
       </dl>
-      <ol id="trace-list" class="trace-list"></ol>
+      <ol id="trace-list" class="trace-list" tabindex="0" aria-label="Contact history, newest first"></ol>
     </section>
   </main>
-  <footer class="site-footer">
-    <p>Agent network: <code>{{network_url}}</code>, callable by other agent sites. Desks: {{desk_hosts}}.</p>
-    <p>Fictional demo for the Open Agentic Web Challenge. Source and the "publish your own desk" kit: <a href="https://github.com/seunghyeon1004/lostline">github.com/seunghyeon1004/lostline</a> (MIT).</p>
+  <footer class="site-footer wrap">
+    <p>Fictional demo for the Open Agentic Web Challenge. <a href="https://github.com/seunghyeon1004/lostline">Source and desk kit on GitHub</a> (MIT).</p>
+    <details><summary>Agent network</summary><p><code>{{network_url}}</code></p><p>Desk sites<br>{{desk_hosts}}</p></details>
   </footer>
 </body>
 </html>

@@ -19,7 +19,7 @@
       "phone": "+1 555 0100 210",
       "courier": "Courier to a Port Calder address (next working day)",
       "location": "Arrivals hall, level 0, next to the taxi rank exit",
-      "theme": "#14532d"
+      "theme": "#14532d", "icon": "plane"
     },
     {
       "id": "calder_metro",
@@ -38,7 +38,7 @@
       "phone": "+1 555 0100 330",
       "courier": null,
       "location": "Central Station, upper concourse, door C4",
-      "theme": "#7c2d12"
+      "theme": "#7c2d12", "icon": "train"
     },
     {
       "id": "riverside_stadium",
@@ -57,7 +57,7 @@
       "phone": "+1 555 0100 440",
       "courier": "Courier to a Port Calder address (two working days)",
       "location": "Gate 3, Guest Services window",
-      "theme": "#1e3a8a"
+      "theme": "#1e3a8a", "icon": "stadium"
     },
     {
       "id": "bluecab",
@@ -76,7 +76,7 @@
       "phone": "+1 555 0100 550",
       "courier": "Driver drop-off in Port Calder (same or next day)",
       "location": "Co-op office, 14 Dockside Row",
-      "theme": "#0e7490"
+      "theme": "#0e7490", "icon": "taxi"
     }
   ]
 }

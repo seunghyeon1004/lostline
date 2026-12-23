@@ -163,7 +163,7 @@ export async function makeDesk({ desk, origins, items, outDir }) {
     theme: desk.theme,
     lib: ["desk-core.js", "desk-api.js", "desk-store.js", "counter-list.js"],
     values: {
-      name: desk.name, operator: desk.operator, city: desk.city, short: desk.short, theme: desk.theme,
+      name: desk.name, operator: desk.operator, city: desk.city, short: desk.short, theme: desk.theme, icon: desk.icon,
       zones_text: desk.zones.join(", "), hours: desk.hours.text, location: desk.location,
       phone: desk.phone, holding_days: desk.holding_days,
       courier_text: desk.courier || "No courier. Pickup at the counter only.",

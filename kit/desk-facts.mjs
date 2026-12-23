@@ -2,6 +2,7 @@
 // They end up in a caller's page and in its assistant's instructions, so each one is
 // checked for its form. A desk cannot slip a sentence of its own in there.
 const PLAIN = /^[\p{L}\p{N} .,:;'&()+/-]{2,120}$/u;
+const ICONS = ["plane", "train", "bus", "ferry", "taxi", "stadium", "bag"];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const text = value => typeof value === "string" && PLAIN.test(value);
 const list = (value, most, test) => Array.isArray(value) && value.length > 0 && value.length <= most && value.every(test);
@@ -24,6 +25,7 @@ const RULES = {
   courier: [value => value === null || text(value), "what a courier costs and where it goes, or null for pickup only"],
   location: [text, "where the counter is"],
   theme: [value => /^#[0-9a-f]{6}$/i.test(value), "the desk's colour, dark enough for white text, such as #155e75"],
+  icon: [value => ICONS.includes(value), `the sign beside its name: ${ICONS.join(", ")}`],
 };
 export const FACTS = Object.keys(RULES);
 

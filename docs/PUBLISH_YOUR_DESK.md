@@ -31,6 +31,7 @@ Change `my-desk/desk.json`. These facts are public. The build names each fact th
 | `hours` | Opening days (0 is Sunday) and times. The pickup times come from these |
 | `holding_days`, `phone`, `location`, `courier` | What visitors ask about. `courier` is `null` when people have to come to you |
 | `theme` | Your colour, dark enough for white text |
+| `icon` | The sign beside your name: `plane`, `train`, `bus`, `ferry`, `taxi`, `stadium` or `bag` |
 
 ## 3. List what you found
 

@@ -15,5 +15,5 @@
   "phone": "+1 555 0100 770",
   "courier": null,
   "location": "Pier 1 ticket hall, window 2",
-  "theme": "#155e75"
+  "theme": "#155e75", "icon": "ferry"
 }

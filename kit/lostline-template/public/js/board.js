@@ -8,11 +8,14 @@ export class Board {
     this.cards = new Map(DESKS.map(desk => {
       const card = el("li", "", "desk");
       card.dataset.host = desk.host;
-      const parts = { card, status: el("span", "", "status"), body: el("div", "", "desk-body"), link: el("a", "Open the desk's own page") };
+      card.dataset.icon = desk.icon;
+      card.style.setProperty("--operator", desk.theme);
+      const parts = { card, status: el("span", "", "status"), body: el("div", "", "desk-body"), link: el("a", "", "desk-link") };
+      parts.link.append(el("strong", desk.operator), " ", el("span", desk.host, "host"), el("span", " (opens in a new tab)", "visually-hidden"));
       Object.assign(parts.link, { target: "_blank", rel: "noopener" });
       const head = el("div", "", "desk-head");
-      head.append(el("strong", desk.name), parts.status);
-      card.append(head, el("span", desk.host, "host"), parts.body, parts.link);
+      head.append(parts.link, parts.status);
+      card.append(el("span", "", "stop"), head, parts.body);
       list.append(card);
       return [desk.host, parts];
     }));
@@ -49,7 +52,7 @@ export class Board {
   showMatches(desk, matches, words) {
     this.setStatus(desk.host, matches.length ? "found" : "none", matches.length ? `${matches.length} that fit${matches.length === 1 ? "s" : ""}` : "Nothing yet");
     const said = el("details", "", "desk-words");
-    said.append(el("summary", "What this desk's agent said"), el("p", words));
+    said.append(el("summary", "Desk reply"), el("p", words));
     const { body } = this.cards.get(desk.host);
     if (matches.length) {
       const list = el("ul", "", "matches");
@@ -57,10 +60,10 @@ export class Board {
       body.replaceChildren(list, said);
       return;
     }
-    const demo = el("a", "Demo: hand one in at this desk");
+    const demo = el("a", "Hand one in here");
     Object.assign(demo, { target: "_blank", rel: "noopener", href: pageFor(desk, "counter.html", { category: this.report.category, colour: this.report.colours[0] }) });
     const hint = el("p", "", "note");
-    hint.append("Items often arrive days later. ", demo, ", then check again.");
+    hint.append("Items can arrive later. ", demo, ", then check again.");
     body.replaceChildren(hint, said);
   }
 
@@ -68,7 +71,11 @@ export class Board {
     const row = el("li", "", "match");
     row.dataset.item = match.item_ref;
     const title = el("strong", match.label);
-    row.append(title, el("span", match.item_ref, "ref"), el("p", `Found ${match.found_day}, ${match.zone}`, "note"), messageButton("Claim this", `Claim ${match.item_ref}`, ""));
+    const description = el("div", "", "description");
+    description.append(title, el("span", match.item_ref, "ref"), el("p", `Found ${match.found_day}, ${match.zone}`, "note"));
+    const claim = messageButton("Claim this", `Claim ${match.item_ref}`, "");
+    claim.setAttribute("aria-label", `Claim this item, ${match.label} (${match.item_ref})`);
+    row.append(description, claim);
     return row;
   }
 

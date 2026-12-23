@@ -30,7 +30,7 @@ export class ClaimForm {
 
   constructor(container, { itemRef, callerHost = null, limitMs = 0 }, resolve) {
     Object.assign(this, { itemRef, callerHost, limitMs, resolve, sending: false, ended: false });
-    this.title = el("h2", "Opening the claim form…");
+    this.title = el(callerHost ? "h1" : "h2", "Opening the claim form…");
     this.title.id = "claim-title";
     this.body = el("div");
     this.box = el("section", "", "claim-form");

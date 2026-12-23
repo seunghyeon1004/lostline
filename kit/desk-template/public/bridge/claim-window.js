@@ -24,6 +24,7 @@ export class ClaimWindow {
   static open({ item_ref: itemRef }, { callerOrigin }) {
     document.title = `Claim an item, ${DESK.name}`;
     document.documentElement.lang = "en";
+    document.body.dataset.icon = DESK.icon;
     const styles = el("link");
     Object.assign(styles, { rel: "stylesheet", href: new URL("../styles.css", import.meta.url).href });
     document.head.append(styles);

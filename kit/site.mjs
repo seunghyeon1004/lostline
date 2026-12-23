@@ -73,6 +73,7 @@ export async function startSite({ out, template, values, theme, styles = "", lib
   }
   await cp(path.join(SKILL, "runtime"), path.join(pub, "runtime"), { recursive: true });
   await cp(path.join(ROOT, "kit/shared/js"), path.join(pub, "js"), { recursive: true });
+  await cp(path.join(ROOT, "kit/shared/fonts"), path.join(pub, "fonts"), { recursive: true });
   await cp(path.join(ROOT, "core/catalog.js"), path.join(pub, "js/catalog.js"));
   const base = await readFile(path.join(ROOT, "kit/shared/base.css"), "utf8");
   const assistant = await readFile(path.join(SKILL, "templates/assistant.css"), "utf8");

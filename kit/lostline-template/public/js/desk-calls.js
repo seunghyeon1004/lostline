@@ -87,6 +87,7 @@ export class DeskCalls {
       this.page.board.setStatus(info.peerOrigin, "declined", "You declined: not contacted");
     } else {
       this.unfinished.set(key, Date.now());
+      this.page.board.setStatus(info.peerOrigin, "contacted", "You said yes: in contact");
     }
     this.panel.consentAnswered(info, decision);
     if (document.activeElement === document.body) document.querySelector("#ns-input").focus();

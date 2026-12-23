@@ -3,34 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{name}} | Port Calder (fictional demo)</title>
-  <meta name="description" content="{{name}}: search found items, prove an item is yours and book its return. Fictional demo desk in the fictional city of Port Calder.">
+  <title>{{name}} | {{city}}</title>
+  <meta name="description" content="{{name}}: search found items, prove an item is yours and book its return. Demo desk in {{city}}.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/desk-page.js"></script>
   <script type="module" src="site.js"></script>
 </head>
-<body>
+<body class="operator" data-icon="{{icon}}">
   <header class="site-header">
     <span class="brand">{{operator}}</span>
-    <span class="header-note">Lost property desk</span>
+    <a href="{{lostline_url}}">Lostline</a>
   </header>
-  <p class="demo-banner">Fictional demo: Port Calder and everything on this page are invented. Do not use real personal details.</p>
-  <main>
+  <aside class="demo-banner" aria-label="About this demo"><strong>Demo in {{city}}.</strong> Every item here is invented. Use fake details only.</aside>
+  <main class="office">
     <section class="intro" aria-labelledby="desk-title">
       <h1 id="desk-title">{{name}}</h1>
-      <p class="lede">We keep what people leave in {{zones_text}}. A search shows only the kind of item, its colour, and where and when we found it. To claim one, you answer a question that only its owner can answer.</p>
+      <p class="lede">We cover {{zones_text}}.</p>
+    </section>
+    <section class="visit" aria-labelledby="visit-title">
+      <h2 id="visit-title">At the desk</h2>
       <dl class="facts">
         <dt>Open</dt><dd id="fact-hours">{{hours}}</dd>
         <dt>Where</dt><dd id="fact-location">{{location}}</dd>
         <dt>Phone</dt><dd id="fact-phone">{{phone}}</dd>
-        <dt>We keep items for</dt><dd id="fact-holding">{{holding_days}} days</dd>
+        <dt>Kept for</dt><dd id="fact-holding">{{holding_days}} days</dd>
         <dt>Courier</dt><dd id="fact-courier">{{courier_text}}</dd>
       </dl>
     </section>
 
-    <section class="panel" aria-labelledby="search-title">
-      <h2 id="search-title">Did we find it?</h2>
+    <section class="panel search" aria-labelledby="search-title">
+      <h2 id="search-title">Find your item</h2>
+      <p class="note">To claim an item, answer a question only its owner can answer.</p>
       <form id="search-form" novalidate>
         <div class="field-row">
           <div class="field"><label for="category">What did you lose?</label><select id="category" name="category"></select></div>
@@ -39,7 +44,7 @@
         </div>
         <div class="field-row">
           <div class="field"><label for="lost_from">Lost from</label><input id="lost_from" name="lost_from" type="date" required></div>
-          <div class="field"><label for="lost_to">Lost until</label><input id="lost_to" name="lost_to" type="date"></div>
+          <div class="field"><label for="lost_to">Until</label><input id="lost_to" name="lost_to" type="date"></div>
         </div>
         <div class="actions"><button type="submit">Search found items</button></div>
       </form>
@@ -49,23 +54,29 @@
     <section class="panel" id="claim-panel" aria-label="Claim an item"></section>
 
     <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the {{short}} desk assistant</h2>
-      <p class="assistant-note">It can search what we found and open the claim form. It cannot see what makes an item unique, and nobody should ask you for it in a chat. With your own AI key, your messages and our search results go to the AI provider you choose; the key stays in this browser.</p>
+      <h2 id="assistant-heading">Ask the {{short}} desk</h2>
+      <p class="assistant-note">Give proof and contact details only in our claim form. If you use your own AI key, your provider receives messages and search results. The key stays in this browser.</p>
       <p id="assistant-status" role="status">Connecting the assistant…</p>
       <div id="examples" class="examples"></div>
+      <label class="visually-hidden" for="ns-input">Message to the {{short}} desk</label>
       <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
+        <div data-ns-slot="chat"></div>
+        <details class="settings">
+          <summary>AI model settings</summary>
+          <div data-ns-slot="settings"></div>
+        </details>
+        <details class="agents-panel">
+          <summary>Agents at work</summary>
           <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
+        </details>
+        <div data-ns-slot="header"></div>
       </div>
     </section>
   </main>
   <footer class="site-footer">
-    <p>Agent network: <code>{{network_url}}</code>. Other agent sites, such as <a href="{{lostline_url}}">Lostline</a>, can ask this desk for you after you agree. <a href="counter.html">Open counter (demo)</a></p>
-    <p>Fictional demo for the Open Agentic Web Challenge. Source: <a href="https://github.com/seunghyeon1004/lostline">github.com/seunghyeon1004/lostline</a> (MIT).</p>
+    <p><a href="counter.html">Open demo counter</a></p>
+    <p>With your permission, Lostline can ask us about your item at <code>{{network_url}}</code>.</p>
+    <p>Fictional demo for the Open Agentic Web Challenge. <a href="https://github.com/seunghyeon1004/lostline">Source on GitHub</a> (MIT).</p>
   </footer>
 </body>
 </html>
