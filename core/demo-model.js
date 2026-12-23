@@ -141,6 +141,7 @@ class CallerScript {
     } else {
       parts.push("No desk on your route has it yet. Items often turn up days later. This browser remembers your report, without your name or number, so come back and press \"Check again\".");
     }
+    if (value.asked_before) parts.push("The desks answered this a moment ago, so I sent them nothing new. Say \"check again\" to ask them once more.");
     return say([...parts, ...missing].join("\n\n"));
   }
 

@@ -17,7 +17,7 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "search_desks",
-    description: "The one step for a new lost-item description: saves the report, works out the route from the visitor's own words, and asks every lost-property desk on it, each after a consent card. Returns each desk's matches. Takes no personal details.",
+    description: "The one step for a new lost-item description: saves the report, works out the route from the visitor's own words, and asks every lost-property desk on it, each after a consent card. Returns each desk's matches. If these desks have just answered the same report, it returns their answers with asked_before true and sends nothing: to ask them anew, use check_again. Takes no personal details.",
     effect: "read",
     timeoutMs: ASKING_MS,
     inputSchema: {

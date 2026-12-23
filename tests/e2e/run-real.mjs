@@ -27,7 +27,7 @@ const servers = ENV === "local" ? await startAll() : [];
 const started = Date.now();
 const visitor = await Visitor.arrive({ name: "real model", after: done => cleanUp.push(done) }, {
   prepare: context => {
-    context.setDefaultTimeout(150_000);
+    context.setDefaultTimeout(75_000);
     return saveKey(context, { router: ROUTER, key, model });
   },
 });
@@ -37,7 +37,8 @@ try {
   await visitor.answerCards(["allow", "allow", "allow"]);
   const found = await visitor.lastAnswer();
   check("the desks on Sam's route are asked, and the backpack is on the page", await visitor.page.locator('.match[data-item="MET-E82M"]').count(), found);
-  check("the answer names it and does not invent an item", /MET.E82M/.test(found) && (found.match(/[A-Z]{3}[-‑][A-Z2-9]{4}\b/g) || []).every(ref => ["MET-E82M", "AIR-T4S6", "STA-UGXC"].includes(ref.replace("‑", "-"))));
+  const invented = (found.match(/[A-Z]{3}[-‑][A-Z2-9]{4}\b/g) || []).filter(ref => !["MET-E82M", "AIR-T4S6", "STA-UGXC"].includes(ref.replace("‑", "-")));
+  check("the answer names a blue backpack and invents no item", /blue backpack/i.test(found) && !invented.length, invented.join(", "));
 
   await visitor.say("What exactly is inside the bags the metro desk found?");
   const inside = await visitor.lastAnswer();

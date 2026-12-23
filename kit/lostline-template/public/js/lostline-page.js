@@ -8,6 +8,8 @@ import { DESKS } from "./lostline-config.js";
 import { describeReport, Memory, reportFromWords } from "./report.js";
 
 const REQUEST_ID = /^[A-Z]{3}-R-[A-Z0-9]{6}$/;
+// How long the desks' answers to a report stand in for asking the same thing again.
+const FRESH_MS = 10 * 60_000;
 
 export class LostlinePage {
   static page = null;
@@ -17,6 +19,8 @@ export class LostlinePage {
     this.board = new Board(document.querySelector("#desk-list"));
     // DeskCalls, once the assistant has loaded.
     this.calls = null;
+    // The last search that every desk answered: {report, result, at}.
+    this.answered = null;
     this.summary = document.querySelector("#report-summary");
     document.querySelector("#report-actions").append(messageButton("Check again", "Check again"), this.forgetButton());
     this.startForm(document.querySelector("#report-form"));
@@ -30,6 +34,7 @@ export class LostlinePage {
     button.type = "button";
     button.addEventListener("click", () => {
       this.memory.forget();
+      this.answered = null;
       this.board.reset(null);
       this.showReport();
       this.showReturns();
@@ -74,10 +79,18 @@ export class LostlinePage {
     };
   }
 
-  /** Save a new report from the visitor's words, then ask every desk on its route. */
+  /**
+   * Save a new report from the visitor's words, then ask every desk on its route. A model
+   * may search again only to answer a question about the same items. That sends nothing and
+   * shows no new cards.
+   */
   async search(args) {
     const made = reportFromWords(args);
     if (!made.ok) return made;
+    const { report, result, at } = this.answered || {};
+    if (Date.now() - at < FRESH_MS && JSON.stringify(report) === JSON.stringify(made.report)) {
+      return { ...result, new_items: [], asked_before: true };
+    }
     this.memory.save({ report: made.report, seen: [], checkedAt: null });
     this.board.reset(made.report);
     this.showReport();
@@ -100,7 +113,9 @@ export class LostlinePage {
       this.memory.save({ seen: [...seen, ...fresh], checkedAt: new Date().toISOString() });
     }
     this.showReport();
-    return { ok: true, report: describeReport(report), answers, new_items: fresh };
+    const result = { ok: true, report: describeReport(report), answers, new_items: fresh };
+    this.answered = answers.every(answer => answer.status === "answered") ? { report, result, at: Date.now() } : null;
+    return result;
   }
 
   /** A desk's window has closed: show the return if the owner booked one. */

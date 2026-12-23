@@ -65,3 +65,24 @@ test("A proof typed in the chat is not passed on", async t => {
   assert.match(await visitor.lastAnswer(), /keep it for the desk: I do not pass it on/);
   assert.ok(!visitor.requests.some(({ url, body }) => !url.startsWith(ORIGINS.lostline) && body.includes("whistle")));
 });
+
+test("The same search again shows no new cards and sends nothing", async t => {
+  const visitor = await Visitor.arrive(t);
+  await visitor.openLostline();
+  await visitor.say(SAM);
+  await visitor.answerCards(["allow", "allow", "allow"]);
+  await visitor.lastAnswer();
+  const sent = () => visitor.requests.filter(({ url }) => url.startsWith(ORIGINS.calder_metro)).length;
+  const before = sent();
+  await visitor.say(SAM);
+  assert.match(await visitor.lastAnswer(), /MET-E82M[\s\S]*sent them nothing new/);
+  assert.equal(sent(), before);
+
+  // "Check again" does ask, and so does a search after a desk was declined.
+  await visitor.say("Check again");
+  await visitor.answerCards(["allow", "decline", "allow"]);
+  assert.match(await visitor.lastAnswer(), /You declined Calder Metro/);
+  await visitor.say(SAM);
+  await visitor.answerCards(["decline", "decline", "decline"]);
+  assert.match(await visitor.lastAnswer(), /You declined Port Calder Airport/);
+});
