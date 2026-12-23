@@ -24,6 +24,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = path.join(ROOT, "kit/desk-template");
 const SKILL = path.join(ROOT, "vendor/agentify");
 
+// The website actions the desk's agent may call. The build adds a toolbox agent for each.
+const DESK_ACTIONS = ["get_desk_info", "search_found", "verify_ownership", "request_return"];
+const DESK_TOOLS = DESK_ACTIONS.map(name => `website_${name}`);
+
 export function parseArgs(argv) {
   const args = { config: "kit/desks.config.json", origins: "kit/origins.json", env: "local" };
   for (let i = 0; i < argv.length; i += 2) {
@@ -104,7 +108,7 @@ How to work:
 - After a return is booked, give the request_id, the pickup and what to bring.
 {cruse_rules}
 """,
-            "tools": []
+            "tools": ${JSON.stringify(DESK_TOOLS)}
         }
     ]
 }
@@ -150,7 +154,7 @@ export function deskManifest(desk, origins) {
       version: 1,
       module: "./site-actions.js",
       bridge: "./bridge/action-bridge.html",
-      agentTools: ["get_desk_info", "search_found", "verify_ownership", "request_return"],
+      agentTools: DESK_ACTIONS,
     },
     lostline: {
       kind: "desk",

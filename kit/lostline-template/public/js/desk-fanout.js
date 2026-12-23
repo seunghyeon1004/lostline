@@ -71,7 +71,7 @@ export async function askDesks(desksToAsk) {
       composition.peerCalls.set(desk.networkUrl, 1);
       const request = { user_message: { type: "HUMAN", text: item.request }, sly_data: {}, chat_filter: { chat_filter_type: "MINIMAL" } };
       let timer;
-      const result = await Promise.race([
+      const { result } = await Promise.race([
         session.invoke(request, { parentSpan: span, chain: [], composition }),
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("the desk took too long")), PER_DESK_LIMIT_MS); }),
       ]).finally(() => clearTimeout(timer));

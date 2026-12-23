@@ -43,7 +43,8 @@ async function build() {
 
 async function deployAll({ setSecrets }) {
   const hosts = {};
-  for (const site of sites) {
+  // The five projects do not depend on each other, so they deploy at the same time.
+  await Promise.all(sites.map(async site => {
     await vercel(["link", "--yes", "--project", site.project], { cwd: site.dir });
     if (setSecrets && site.desk) {
       // Set DESK_SECRET only when the project has none, so a redeploy keeps live tokens valid.
@@ -62,7 +63,7 @@ async function deployAll({ setSecrets }) {
     hosts[site.key] = production;
     console.log(`${site.project}: deployed ${url}, production ${production}`);
     void stderr;
-  }
+  }));
   return hosts;
 }
 
@@ -78,8 +79,8 @@ if (changed) {
   await build();
   await deployAll({ setSecrets: false });
 }
-for (const desk of config.desks) {
+await Promise.all(config.desks.map(async desk => {
   const url = `${origins.prod[desk.id]}/${desk.network}`;
   const { stdout } = await run(process.execPath, ["vendor/agentify/scripts/check_partner.mjs", url, "--origin", origins.prod.lostline], { cwd: ROOT }).catch(e => e);
   console.log(`${desk.id}: ${(stdout || "").trim().split("\n").at(-1)}`);
-}
+}));

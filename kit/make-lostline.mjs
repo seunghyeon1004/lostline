@@ -13,6 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = path.join(ROOT, "kit/lostline-template");
 const SKILL = path.join(ROOT, "vendor/agentify");
 export const NETWORK = "lostline";
+const LOSTLINE_ACTIONS = ["get_lostline_state", "search_desks"];
 const ROUTE_KEYS = { calder_airport: "airport", calder_metro: "metro", riverside_stadium: "stadium", bluecab: "cab" };
 
 export function deskEntries(config, origins) {
@@ -96,7 +97,7 @@ ${desks.map(d => `- ${d.tool}: ${d.short} desk.`).join("\n")}
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ${JSON.stringify(desks.map(d => d.networkUrl))}
+            "tools": ${JSON.stringify([...LOSTLINE_ACTIONS.map(name => `website_${name}`), ...desks.map(d => d.networkUrl)])}
         }
     ]
 }
@@ -139,7 +140,7 @@ export function lostlineManifest(desks) {
       version: 1,
       module: "./site-actions.js",
       bridge: "./bridge/action-bridge.html",
-      agentTools: ["get_lostline_state", "search_desks"],
+      agentTools: LOSTLINE_ACTIONS,
     },
     lostline: { kind: "caller", desks: desks.map(d => ({ name: d.name, network: d.networkUrl })) },
   };
