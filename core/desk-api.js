@@ -144,8 +144,9 @@ class DeskApi {
   }
 
   /**
-   * Book a return. An item from the counter goes to one person only. Every visitor of the
-   * demo can book a seeded item once, so one judge does not take it from the next.
+   * Book a return, or move one that this visitor booked before to another pickup time. An
+   * item from the counter goes to one person only. Every visitor of the demo can book a
+   * seeded item, so one judge does not take it from the next.
    */
   async bookReturn(args, visitor, secret, now) {
     const handedIn = await this.store.handedIn();
@@ -153,17 +154,19 @@ class DeskApi {
     if (!result.ok) {
       return result;
     }
-    const { item_ref: itemRef } = result.receipt;
-    const single = handedIn.some(item => item.id === itemRef);
-    const earlier = (await this.store.bookings()).find(b => b.receipt.item_ref === itemRef && (single || b.visitor === visitor));
-    if (!earlier) {
-      await this.onBooked({ receipt: result.receipt, contact: args.contact });
-      await this.store.book({ visitor, receipt: result.receipt });
-      return result;
+    const { receipt } = result;
+    const single = handedIn.some(item => item.id === receipt.item_ref);
+    const earlier = (await this.store.bookings()).find(b => b.receipt.item_ref === receipt.item_ref && (single || b.visitor === visitor));
+    if (earlier && earlier.visitor !== visitor) {
+      return { ok: false, reason: `Someone has already booked the return of this item. If it is yours, call ${this.desk.phone}.` };
     }
-    return earlier.visitor === visitor
-      ? { ok: true, receipt: earlier.receipt, already_booked: true }
-      : { ok: false, reason: `Someone has already booked the return of this item. If it is yours, call ${this.desk.phone}.` };
+    if (earlier?.receipt.slot === receipt.slot) {
+      return { ok: true, receipt: earlier.receipt, already_booked: true };
+    }
+    receipt.request_id = earlier?.receipt.request_id || receipt.request_id;
+    await this.onBooked({ receipt, contact: args.contact });
+    await this.store.book({ visitor, receipt });
+    return result;
   }
 
   async handIn(args, visitor, now) {

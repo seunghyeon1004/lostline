@@ -145,11 +145,12 @@ export function saveKey(context, provider) {
   }, { provider, origin: ORIGINS.lostline });
 }
 
-/** Answer an item's question in the desk's form, then book its return. */
-export async function claimIn(form, answer, contact = CONTACT) {
+/** Answer an item's question in the desk's form, then book its return. pickup: which of the times. */
+export async function claimIn(form, answer, pickup = 0) {
   await form.fill("#return-answer", answer);
   await form.click("button:has-text('Check my answer')");
   await form.waitForSelector("#return-name");
-  for (const [field, value] of Object.entries(contact)) await form.fill(`#return-${field}`, value);
+  await form.locator("[name=slot]").nth(pickup).check();
+  for (const [field, value] of Object.entries(CONTACT)) await form.fill(`#return-${field}`, value);
   await form.click("button:has-text('Book this return')");
 }

@@ -39,10 +39,10 @@ class Desk {
     return (await this.send(post(body, { "x-real-ip": visitor }), handler)).json();
   }
 
-  /** Prove and book an item, as the claim form does. */
-  async claim(itemRef, answer, visitor) {
+  /** Prove and book an item, as the claim form does. pickup: which of the times to choose. */
+  async claim(itemRef, answer, visitor, pickup = 0) {
     const { claim_token, pickup_options } = await this.write({ op: "verify", item_ref: itemRef, answer }, visitor);
-    return this.write({ op: "return", item_ref: itemRef, claim_token, slot: pickup_options?.[0].id, contact: CONTACT }, visitor);
+    return this.write({ op: "return", item_ref: itemRef, claim_token, slot: pickup_options?.[pickup].id, contact: CONTACT }, visitor);
   }
 }
 
@@ -99,6 +99,18 @@ test("an owner proves and books a return, and the desk keeps no contact details"
   assert.equal((await api.claim(hero.id, "a small brass whistle", "b")).ok, true, "the next visitor of the demo can try it too");
   assert.equal((await api.read("op=counter", "a")).your_returns.length, 1);
   assert.equal((await api.read("op=counter", "c")).your_returns.length, 0);
+});
+
+test("an owner who books again with another pickup time moves the booking", async () => {
+  const api = new Desk();
+  const first = await api.claim(hero.id, "a small brass whistle", "a");
+  await api.claim(hero.id, "a small brass whistle", "b");
+  const moved = await api.claim(hero.id, "a small brass whistle", "a", 1);
+  assert.equal(moved.receipt.request_id, first.receipt.request_id, "the request number stays");
+  assert.notEqual(moved.receipt.pickup, first.receipt.pickup);
+  assert.deepEqual((await api.read("op=counter", "a")).your_returns, [moved.receipt]);
+  assert.deepEqual((await api.read("op=counter", "b")).your_returns.map(entry => entry.pickup), [first.receipt.pickup], "another visitor's booking stays as it was");
+  assert.deepEqual(api.staff.at(-1).receipt, moved.receipt, "the desk's staff hear of the new time");
 });
 
 test("wrong answers count per visitor, across every copy of the function", async () => {

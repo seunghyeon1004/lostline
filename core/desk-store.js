@@ -50,9 +50,10 @@ export class DeskStore {
     return (await this.cache.get("bookings")) || [];
   }
 
+  /** Keep a booking, in place of the one this visitor had for the same item. */
   async book(booking) {
-    const bookings = [booking, ...(await this.bookings())].slice(0, MAX_BOOKINGS);
-    await this.cache.set("bookings", bookings, { ttl: KEEP_SECONDS });
+    const others = (await this.bookings()).filter(b => b.visitor !== booking.visitor || b.receipt.item_ref !== booking.receipt.item_ref);
+    await this.cache.set("bookings", [booking, ...others].slice(0, MAX_BOOKINGS), { ttl: KEEP_SECONDS });
   }
 
   /** The wrong answers counted under a key: {misses, lockedUntil}, or null. */

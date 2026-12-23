@@ -1,7 +1,7 @@
 // A desk's own page, used directly: with the form, and with the desk's assistant.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { claimIn, ORIGINS, Visitor } from "./harness.mjs";
+import { claimIn, ORIGINS, settled, Visitor } from "./harness.mjs";
 
 const METRO = `${ORIGINS.calder_metro}/`;
 
@@ -29,7 +29,16 @@ describe("A desk's own page", { concurrency: true }, () => {
     await page.fill("#return-phone", "+1 555 0199 123");
     await page.keyboard.press("Enter");
     await page.waitForSelector(".receipt .code");
-    assert.match(await page.innerText(".receipt .code"), /^MET-R-[A-Z0-9]{6}$/);
+    const number = await page.innerText(".receipt .code");
+    assert.match(number, /^MET-R-[A-Z0-9]{6}$/);
+
+    // Their plans change. They claim it again, two pickup times later.
+    await settled();
+    await page.goto(`${METRO}?claim=MET-E82M`);
+    await claimIn(page, "a brass whistle", 2);
+    await page.waitForSelector(".receipt .code");
+    assert.equal(await page.innerText(".receipt .code"), number);
+    assert.match(await page.innerText(".receipt"), / 18:00 at the counter/);
     assert.deepEqual(errors, []);
   });
 
