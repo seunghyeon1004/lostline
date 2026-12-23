@@ -8,6 +8,8 @@ With Lostline you describe it once. Its assistant asks each desk on your route, 
 
 On the page the desks are stops on a line. A stop stays an empty ring until you say yes to that desk, so you see at a glance who knows about your loss.
 
+![Lostline after a search. The airport's and the metro's stops are filled and show one backpack each. The stadium's stop is an empty ring, because the visitor said no to it](docs/lostline.png)
+
 Port Calder, its four desks and all their items are invented.
 
 ## Try it
