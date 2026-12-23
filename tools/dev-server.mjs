@@ -24,7 +24,8 @@ async function callFunction(dir, url, req) {
   if (!handler) return new Response("Method not allowed", { status: 405 });
   const chunks = await Array.fromAsync(req);
   const headers = new Headers(Object.entries(req.headers).map(([name, value]) => [name, String(value)]));
-  headers.set("x-real-ip", req.socket.remoteAddress);
+  // Two browsers count as two visitors here, so tests can play both.
+  headers.set("x-real-ip", `${req.socket.remoteAddress} ${req.headers["user-agent"]}`);
   return handler(new Request(url, { method: req.method, headers, body: req.method === "GET" ? undefined : Buffer.concat(chunks) }));
 }
 
