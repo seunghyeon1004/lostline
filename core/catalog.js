@@ -37,6 +37,11 @@ export function isoDay(date) {
   return date.toISOString().slice(0, 10);
 }
 
+/** The ISO day some days before now. */
+export function daysAgo(days, now = new Date()) {
+  return isoDay(new Date(now.getTime() - days * DAY_MS));
+}
+
 /**
  * Give the weekday and readable form of an ISO day, such as "Thu, Dec 10, 2026".
  *

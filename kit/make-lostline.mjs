@@ -19,8 +19,8 @@ const SAMPLE_QUERIES = [
 
 /** What Lostline knows about each desk: public facts, from the desks config. */
 export function deskEntries(config, origins) {
-  return config.desks.map(({ id, key, match_words, prefix, name, short, operator, zones, hours, phone, network }) => ({
-    id, key, match_words, prefix, name, short, operator, zones, phone,
+  return config.desks.map(({ id, key, match_words, prefix, name, short, operator, zones, hours, phone, theme, network }) => ({
+    id, key, match_words, prefix, name, short, operator, zones, phone, theme,
     hours: hours.text,
     tool: network,
     host: new URL(origins[id]).host,

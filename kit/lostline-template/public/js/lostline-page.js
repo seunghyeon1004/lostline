@@ -2,7 +2,7 @@
 // booked. The form and the assistant's actions (site-actions.js) use the same operations.
 import { messageButton } from "./assistant.js";
 import { Board } from "./board.js";
-import { CATEGORIES, COLOURS, isoDay, readableDay } from "./catalog.js";
+import { CATEGORIES, COLOURS, daysAgo, readableDay } from "./catalog.js";
 import { el, fillSelect } from "./dom.js";
 import { DESKS } from "./lostline-config.js";
 import { describeReport, Memory, reportFromWords } from "./report.js";
@@ -42,7 +42,8 @@ export class LostlinePage {
     const fields = form.elements;
     fillSelect(fields.category, CATEGORIES);
     fillSelect(fields.colour, ["", ...COLOURS]);
-    fields.lost_from.value = fields.lost_to.value = isoDay(new Date());
+    fields.lost_from.value = daysAgo(3);
+    fields.lost_to.value = daysAgo(0);
     const route = document.querySelector("#route-options");
     for (const desk of DESKS) {
       const input = Object.assign(el("input"), { type: "checkbox", name: "route", value: desk.key, id: `route-${desk.key}`, checked: true });
@@ -60,12 +61,11 @@ export class LostlinePage {
 
   /** What the assistant may read: today, the desks it can ask, and the report. */
   getState() {
-    const now = new Date();
-    const today = isoDay(now);
+    const today = daysAgo(0);
     return {
       today,
       today_readable: readableDay(today),
-      yesterday: isoDay(new Date(now.getTime() - 86_400_000)),
+      yesterday: daysAgo(1),
       city: "Port Calder (fictional demo city)",
       desks: DESKS.map(({ name, tool, prefix, zones, hours, phone, page }) => ({ desk: name, tool, item_letters: prefix, places: zones, hours, phone, page })),
       categories: CATEGORIES,

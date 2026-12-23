@@ -1,0 +1,18 @@
+{
+  "id": "harbour_ferry",
+  "key": "ferry",
+  "match_words": ["ferry", "boat", "pier", "harbour crossing"],
+  "network": "harbour_ferry_desk",
+  "project": "harbour-ferry-lost",
+  "prefix": "FER",
+  "name": "Harbour Ferry Lost Property",
+  "short": "Ferry",
+  "operator": "Harbour Ferry",
+  "zones": ["Pier 1", "Pier 3", "On board"],
+  "hours": { "days": [1, 2, 3, 4, 5, 6], "open": "07:00", "close": "20:00", "text": "Monday to Saturday, 07:00 to 20:00" },
+  "holding_days": 60,
+  "phone": "+1 555 0100 770",
+  "courier": null,
+  "location": "Pier 1 ticket hall, window 2",
+  "theme": "#155e75"
+}

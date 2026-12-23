@@ -47,13 +47,14 @@ for (const env of ["local", "prod"]) {
 }
 
 test("a fifth desk joins with one entry in the config and no new code", inTempFolder(async outDir => {
-  const ferry = { ...config.desks[1], id: "harbour_ferry", key: "ferry", match_words: ["ferry", "boat"], network: "harbour_ferry_desk", project: "harbour-ferry-lost", prefix: "FER", name: "Harbour Ferry Lost Property", short: "Ferry", operator: "Harbour Ferry", zones: ["Pier 3"], courier: null };
-  const withFerry = { ...config, desks: [...config.desks, ferry] };
-  const ferryOrigins = { ...origins.local, harbour_ferry: "http://127.0.0.1:8705" };
-  await makeDesk({ desk: ferry, origins: ferryOrigins, items: [], outDir });
-  const site = await makeLostline({ config: withFerry, origins: ferryOrigins, outDir });
+  const ferry = await json("kit/example/desk.json");
+  const site = await makeLostline({
+    config: { ...config, desks: [...config.desks, ferry] },
+    origins: { ...origins.prod, harbour_ferry: "https://harbour-ferry-lost.example" },
+    outDir,
+  });
   const read = file => readFile(path.join(site, file), "utf8");
   assert.match(await read("public/lostline.hocon"), /FER- harbour_ferry_desk/);
-  assert.ok(JSON.parse(await read("public/agent-manifest.json")).allowed_peers.includes("http://127.0.0.1:8705"));
-  assert.match(await read("vercel.json"), /frame-src [^;]*http:\/\/127\.0\.0\.1:8705/);
+  assert.ok(JSON.parse(await read("public/agent-manifest.json")).allowed_peers.includes("https://harbour-ferry-lost.example"));
+  assert.match(await read("vercel.json"), /frame-src [^;]*https:\/\/harbour-ferry-lost\.example/);
 }));

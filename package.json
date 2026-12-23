@@ -1,6 +1,6 @@
 {
   "name": "lostline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Lost and found across independent desks, with no platform in the middle. An open agentic web site.",
   "license": "MIT",
@@ -14,10 +14,12 @@
     "build:prod": "node kit/build-all.mjs --env prod",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test \"tests/unit/*.test.mjs\"",
-    "test:e2e": "node tests/e2e/run-flow.mjs",
-    "test:slow": "node tests/e2e/slow-visitor.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
     "test:real": "node tests/e2e/run-real.mjs",
-    "check:live": "node tools/check-live.mjs"
+    "check:live": "node tools/check-live.mjs",
+    "desk": "node kit/make-desk.mjs",
+    "check:desk": "node tools/check-desk.mjs",
+    "add:desk": "node kit/add-desk.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"

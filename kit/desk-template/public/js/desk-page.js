@@ -1,5 +1,5 @@
 // The desk's own page: search what the desk found, then claim an item in the desk's form.
-import { CATEGORIES, COLOURS, isoDay } from "./catalog.js";
+import { CATEGORIES, COLOURS, daysAgo } from "./catalog.js";
 import { ClaimForm } from "./claim-form.js";
 import { DeskClient } from "./desk-client.js";
 import { DESK } from "./desk-config.js";
@@ -16,7 +16,8 @@ export class DeskPage {
     fillSelect(fields.category, CATEGORIES);
     fillSelect(fields.colour, ["", ...COLOURS]);
     fillSelect(fields.zone, ["", ...DESK.zones]);
-    fields.lost_from.value = fields.lost_to.value = isoDay(new Date());
+    fields.lost_from.value = daysAgo(3);
+    fields.lost_to.value = daysAgo(0);
     this.form.addEventListener("submit", event => {
       event.preventDefault();
       this.search();

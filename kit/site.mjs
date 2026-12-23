@@ -1,5 +1,6 @@
 // What every Lostline site shares: the runtime, the scripted demo model, the security
 // headers and the network build. make-desk.mjs and make-lostline.mjs add the rest.
+import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -23,6 +24,11 @@ export function parseArgs(argv) {
 
 export async function readJson(file) {
   return JSON.parse(await readFile(path.resolve(ROOT, file), "utf8"));
+}
+
+/** Whether this repo holds a desk's items, and so builds and hosts its site. */
+export function hostedHere(desk) {
+  return existsSync(path.join(ROOT, `data/inventory/${desk.id}.json`));
 }
 
 /** Run a builder's main function when its file is the one that was started. */
