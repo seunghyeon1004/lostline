@@ -4,8 +4,9 @@
 // Usage: LOSTLINE_KEY_FILE=<file with OPENROUTER_API_KEY=...> node tests/e2e/run-real.mjs
 //        [--env local|prod] [--model nvidia/nemotron-3.5-lightning:free]
 // The key goes into the test browser's storage, as the page's settings put it there. It is
-// never printed. One run makes about 25 model requests. It is a test of the model as much
-// as of the sites, so it is not part of the automatic tests.
+// never printed. One run makes about 13 model requests, and OpenRouter's free models allow
+// 50 a day. It is a test of the model as much as of the sites, so it is not part of the
+// automatic tests.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { startAll } from "../../tools/dev-server.mjs";

@@ -27,7 +27,7 @@ const describe = desk => `Search what ${desk.name} found, and claim an item in t
 function sampleQueries(desk) {
   return [
     "What are your opening hours and where is the desk?",
-    `I lost a blue backpack yesterday on ${desk.zones[0]}. Did you find it?`,
+    "I lost a blue backpack yesterday. Did you find it?",
     "Did anyone hand in a black umbrella in the last three days?",
     "Can you post my item to another country?",
   ];

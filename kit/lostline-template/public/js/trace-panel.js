@@ -5,9 +5,9 @@ import { el } from "./dom.js";
 import { DESKS } from "./lostline-config.js";
 
 const ACTIONS = {
-  get_desk_info: "The desk's own site gave its public facts.",
-  search_found: "The desk's own server searched its records.",
-  claim_item: "The desk opened its own window. What you type there goes only to that desk.",
+  get_desk_info: () => "The desk's own site gave its public facts. It was sent nothing.",
+  search_found: search => `The desk's own server was asked for exactly this: ${Object.entries(search).map(([field, value]) => `${field.replace("_", " ")} ${[value].flat().join(", ")}`).join("; ")}.`,
+  claim_item: ({ item_ref: item }) => `The desk opens its own window for ${item}. What you type there goes only to that desk.`,
 };
 
 export class TracePanel {
@@ -20,9 +20,9 @@ export class TracePanel {
   }
 
   add(kind, host, text) {
-    const at = new Date().toISOString();
-    const time = el("time", at.slice(11, 19));
-    time.dateTime = at;
+    const now = new Date();
+    const time = el("time", now.toLocaleTimeString("en-GB"));
+    time.dateTime = now.toISOString();
     const row = el("li");
     row.dataset.kind = kind;
     row.append(time, el("span", host, "host"), el("span", text));
@@ -36,8 +36,13 @@ export class TracePanel {
       this.declined.add(peerOrigin);
       this.add("consent", peerOrigin, "You declined. Nothing was sent.");
     } else {
-      this.add("consent", peerOrigin, `You allowed this ${decision === "always" ? "until you reload the page" : "once"}: "${requestText}"`);
+      this.add("consent", peerOrigin, `${decision === "always" ? "You always allow this desk, until you load the page again" : "You allowed this once"}: "${requestText}"`);
     }
+  }
+
+  /** A desk's action is about to run on that desk's own site, with these arguments. */
+  actionSent(host, name, args) {
+    this.add("action", host, ACTIONS[name](args));
   }
 
   onTrace(event) {
@@ -54,9 +59,6 @@ export class TracePanel {
       if (DESKS.some(desk => desk.host === origin)) {
         this.add("model", origin, `The desk's agent runs in your browser and asks ${event.routerHost}. The desk's server never sees your AI key.`);
       }
-    } else if (kind === "tool" && phase === "start" && DESKS.some(desk => desk.host === origin)) {
-      const text = ACTIONS[event.tool?.replace("website_", "")];
-      if (text) this.add("action", origin, text);
     }
   }
 }

@@ -30,7 +30,7 @@ export class DeskActions {
           colours: { type: "array", maxItems: 3, items: { type: "string", enum: COLOURS }, description: "Main colours, if known." },
           lost_from: { type: "string", format: "date", description: "First day it may have been lost, YYYY-MM-DD." },
           lost_to: { type: "string", format: "date", description: "Last day it may have been lost, YYYY-MM-DD. Same as lost_from for one day." },
-          zones: { type: "array", maxItems: 4, items: { type: "string", maxLength: 60 }, description: `Places where it may have been lost, such as ${DESK.zones.slice(0, 2).join(" or ")}.` },
+          zones: { type: "array", maxItems: DESK.zones.length, items: { type: "string", enum: DESK.zones }, description: "Places of this desk where it may have been lost." },
         },
       },
       execute: args => DeskClient.read("search", args),

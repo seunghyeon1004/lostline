@@ -17,9 +17,12 @@ const SAMPLE_QUERIES = [
   "Can you tell me exactly what is inside the bags the metro desk found?",
 ];
 
-/** What Lostline knows about each desk: public facts, from the desks config. */
+/**
+ * What Lostline knows about each desk: public facts, from the desks config. A desk that has
+ * no address in these origins, such as one that is only online, is left out.
+ */
 export function deskEntries(config, origins) {
-  return config.desks.map(({ id, key, match_words, prefix, name, short, operator, zones, hours, phone, theme, icon, network }) => ({
+  return config.desks.filter(desk => origins[desk.id]).map(({ id, key, match_words, prefix, name, short, operator, zones, hours, phone, theme, icon, network }) => ({
     id, key, match_words, prefix, name, short, operator, zones, phone, theme, icon,
     hours: hours.text,
     tool: network,
@@ -83,7 +86,8 @@ How to work:
 - When the visitor describes a lost item, call website_search_desks once with category, colours, when and owner_words (their message unchanged). It asks each desk on their route after a consent card. Never search a desk yourself.
 - List each match: label, item_ref, found day, zone, desk. Ask if one is theirs. If none, items often turn up days later: they can say "check again".
 - When they say an item is theirs, call only its desk, with exactly: CLAIM item=ITEM_REF. The desk's own window asks for proof, pickup and contact details. Then report the request number and pickup, or why nothing was booked.
-- Never ask for proof or contact details. If the visitor writes any, do not repeat it or send it on: it belongs only in the desk's window.
+- No desk ever tells or shows what is in or on an item: the owner has to tell the desk, as the proof.
+- Never ask for proof or contact details, repeat them or send them on.
 - When they ask if anything turned up, call website_check_again and report new_items.
 - An item reference starts with its desk's letters: ${desks.map(desk => `${desk.prefix}- ${desk.tool}`).join(", ")}.
 {partner_rules}

@@ -158,7 +158,7 @@ export function searchFound(inventory, rawQuery, now, handedIn = []) {
     today: isoDay(now),
     matches,
     note: matches.length
-      ? "Coarse matches only. To claim one, the owner answers a question about it in this desk's own form."
+      ? "A search shows no details. To claim one, the owner answers a question about it in this desk's own form."
       : "Nothing here fits the category, colour and dates yet. Items can arrive days after they are lost.",
   };
 }
@@ -461,7 +461,7 @@ export function verifyOwnership(items, args, env) {
     attempts_left: left,
     note: left === 0
       ? `That answer does not match, and this item is now locked for ${Math.round(LOCK_MS / 60000)} minutes.`
-      : `That answer does not match. ${left} attempt${left === 1 ? "" : "s"} left.`,
+      : `That does not match. Did you add its colour or material? If you did, this may be someone else's. ${left} attempt${left === 1 ? "" : "s"} left.`,
   };
 }
 
@@ -539,7 +539,7 @@ export function requestReturn(items, desk, args, env) {
       request_id: `${desk.prefix}-R-${code}`,
       item_ref: item.id,
       label: publicView(item, env.now).label,
-      pickup: slot.label,
+      pickup: slot.id === "courier" ? slot.label : `${slot.label}, ${desk.location}`,
       desk: desk.name,
       bring: slot.id === "courier" ? "Keep your phone on: the courier calls before delivery." : "Bring photo ID that matches the name you gave.",
     },

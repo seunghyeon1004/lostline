@@ -5,6 +5,7 @@ import { DESKS } from "./lostline-config.js";
 
 export class Board {
   constructor(list) {
+    this.list = list;
     this.cards = new Map(DESKS.map(desk => {
       const card = el("li", "", "desk");
       card.dataset.host = desk.host;
@@ -60,10 +61,10 @@ export class Board {
       body.replaceChildren(list, said);
       return;
     }
-    const demo = el("a", "Hand one in here");
+    const demo = el("a", "play this desk's clerk and hand one in");
     Object.assign(demo, { target: "_blank", rel: "noopener", href: pageFor(desk, "counter.html", { category: this.report.category, colour: this.report.colours[0] }) });
     const hint = el("p", "", "note");
-    hint.append("Items can arrive later. ", demo, ", then check again.");
+    hint.append("Items can arrive later. To try it, ", demo, ', then press "Check again".');
     body.replaceChildren(hint, said);
   }
 
@@ -73,18 +74,23 @@ export class Board {
     const title = el("strong", match.label);
     const description = el("div", "", "description");
     description.append(title, el("span", match.item_ref, "ref"), el("p", `Found ${match.found_day}, ${match.zone}`, "note"));
-    const claim = messageButton("Claim this", `Claim ${match.item_ref}`, "");
+    // Several desks may have something like it. The one found where it was lost stands out.
+    const claim = messageButton("Claim this", `Claim ${match.item_ref}`, this.report.zones.includes(match.zone) ? "" : "secondary");
     claim.setAttribute("aria-label", `Claim this item, ${match.label} (${match.item_ref})`);
     row.append(description, claim);
     return row;
   }
 
-  /** Mark the items that were not there the last time. */
-  markNew(refs) {
-    for (const { card } of this.cards.values()) {
-      for (const row of card.querySelectorAll(".match")) {
-        if (refs.includes(row.dataset.item)) row.querySelector("strong").after(el("span", "New", "new"));
-      }
+  /**
+   * Every desk has answered. The only match needs no comparing, so it stands out.
+   *
+   * :param isNew: isNew(ref) tells whether an item was not there the last time.
+   */
+  finishSearch(isNew) {
+    const rows = [...this.list.querySelectorAll(".match")];
+    for (const row of rows) {
+      if (isNew(row.dataset.item)) row.querySelector("strong").after(el("span", "New", "new"));
+      if (rows.length === 1) row.querySelector("button").classList.remove("secondary");
     }
   }
 

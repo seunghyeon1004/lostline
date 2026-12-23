@@ -79,7 +79,7 @@
         <section class="panel route" aria-labelledby="desks-title">
           <div class="section-head">
             <h2 id="desks-title" tabindex="-1">Desks on your route</h2>
-            <p class="note">A stop fills in when you say yes to that desk.</p>
+            <p class="note">Filled: knows what you lost. Empty: does not.</p>
           </div>
           <ul id="desk-list" class="desk-list"></ul>
           <div class="report">
@@ -110,7 +110,10 @@
     </div>
     <h2 id="more-title">More examples</h2>
     <section class="panel trace" aria-labelledby="trace-title">
-      <h2 id="trace-title">What left your browser</h2>
+      <div class="section-head">
+        <h2 id="trace-title">What left your browser</h2>
+        <p class="note">Since you opened this page</p>
+      </div>
       <dl class="counters">
         <div><dt>Desk sites contacted</dt><dd id="count-contacted">0</dd></div>
         <div><dt>Desks you declined</dt><dd id="count-declined">0</dd></div>

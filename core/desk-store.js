@@ -2,9 +2,10 @@
 // returns booked, and wrong answers.
 //
 // On Vercel it lives in the Runtime Cache, so every copy of the function sees the same. On
-// any other host it lives in this process's memory. It is a demo's memory, not a database:
-// if two people write in the same instant, one write can be lost. A real desk connects its
-// own records here, behind the same methods.
+// any other host it lives in this process's memory. Within one copy, whatever reads, decides
+// and then writes goes through inTurn, one after the other. Two copies that write in the
+// same instant can still lose one write, because the cache has no atomic writes. A real desk
+// connects its own database here, behind the same methods.
 export const KEEP_SECONDS = 2 * 60 * 60;
 export const MAX_HANDED_IN = 24;
 const MAX_BOOKINGS = 60;
@@ -44,6 +45,24 @@ export async function sharedCache(namespace) {
 export class DeskStore {
   constructor(cache = new MemoryCache()) {
     this.cache = cache;
+    this.turns = new Map();
+  }
+
+  /**
+   * Run work that reads the records, decides and writes. Work with the same key waits
+   * until the work before it is done, so nothing changes between its read and its write.
+   *
+   * :param key: What the work is about, such as "bookings".
+   * :param work: An async function.
+   * :return: A promise of the work's result.
+   */
+  inTurn(key, work) {
+    const result = (this.turns.get(key) || Promise.resolve()).then(work);
+    const done = result.catch(() => {}).then(() => {
+      if (this.turns.get(key) === done) this.turns.delete(key);
+    });
+    this.turns.set(key, done);
+    return result;
   }
 
   /** The items handed in at the counter, newest first. They hold the private answers. */

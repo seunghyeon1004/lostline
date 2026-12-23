@@ -14,6 +14,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { hostedHere } from "../kit/site.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -31,7 +32,8 @@ async function get(url, options = {}) {
   return fetch(url, { signal: AbortSignal.timeout(20000), ...options });
 }
 
-async function checkSite(key, origin) {
+/** :param ours: Whether this repo builds the site. Another desk may run another runtime. */
+async function checkSite(key, origin, ours) {
   try {
     const page = await get(`${origin}/`);
     const manifestReply = await get(`${origin}/agent-manifest.json`, { headers: { Origin: "https://example.com" } });
@@ -39,6 +41,7 @@ async function checkSite(key, origin) {
     const network = await get(new URL(manifest.networks[0].hocon, `${origin}/`), { headers: { Origin: "https://example.com" } });
     const cors = [manifestReply, network].every(r => r.headers.get("access-control-allow-origin") === "*");
     note(`${key} answers with a manifest and a network other sites may read`, page.ok && manifestReply.ok && network.ok && cors, `page ${page.status}, manifest ${manifestReply.status}, network ${network.status}, CORS ${cors ? "open" : "missing"}`);
+    if (!ours) return;
     const stale = [];
     for (const file of RUNTIME_FILES) {
       const [live, ours] = await Promise.all([get(`${origin}/runtime/${file}`).then(r => r.text()), readFile(path.join(ROOT, "vendor/agentify/runtime", file), "utf8")]);
@@ -108,7 +111,11 @@ async function checkConnectButtons(browser, origin) {
 }
 
 const started = Date.now();
-const jobs = Object.entries(origins).flatMap(([key, origin]) => [checkSite(key, origin), ...(key === "lostline" ? [] : [checkDesk(key, origin)])]);
+const jobs = Object.entries(origins).flatMap(([key, origin]) => {
+  const isDesk = key !== "lostline";
+  const ours = !isDesk || hostedHere({ id: key });
+  return [checkSite(key, origin, ours), ...(isDesk && ours ? [checkDesk(key, origin)] : [])];
+});
 const browser = argv.includes("--no-browser") ? null : await (await import("playwright")).chromium.launch();
 if (browser) {
   const failedWith = name => error => note(name, false, error.message.split("\n")[0]);

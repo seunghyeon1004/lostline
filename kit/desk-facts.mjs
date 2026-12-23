@@ -1,6 +1,7 @@
 // A desk's public facts: desk.json in a desk's own folder, and desk-info.json on its site.
-// They end up in a caller's page and in its assistant's instructions, so each one is
-// checked for its form. A desk cannot slip a sentence of its own in there.
+// They end up in a caller's page and in its assistant's instructions, so each one has a
+// fixed form: short, one line, no markup. A form cannot tell a name from an order, so a
+// person reads the facts before a desk is added.
 const PLAIN = /^[\p{L}\p{N} .,:;'&()+/-]{2,120}$/u;
 const ICONS = ["plane", "train", "bus", "ferry", "taxi", "stadium", "bag"];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

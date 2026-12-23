@@ -4,7 +4,7 @@ Lost and found across independent desks, with no platform in the middle.
 
 You lost a bag somewhere between the airport and the stadium. It could be at four desks. Each has its own form, phone line and hours, and none can publish what it holds, because then anyone could claim it. So you describe the same bag four times and wait.
 
-With Lostline you describe it once. Its assistant asks each desk on your route, on that desk's own site, and only after you say yes to that desk. A desk answers with a coarse match, such as "blue backpack, found Tuesday, Line 2 trains". You prove it is yours in the desk's own window and pick a pickup time there. Lostline learns the request number and the pickup, and nothing else.
+With Lostline you describe it once. Its assistant asks each desk on your route, on that desk's own site, and only after you say yes to that desk. A desk answers with a coarse match, such as "blue backpack, found Tuesday, Line 2 trains". You prove it is yours in the desk's own window and pick a pickup time there. Lostline gets back the request number and the pickup. It never learns your proof, your name or your phone number.
 
 On the page the desks are stops on a line. A stop stays an empty ring until you say yes to that desk, so you see at a glance who knows about your loss.
 
@@ -34,7 +34,7 @@ Five sites on five addresses. Each is an [agentic website](https://github.com/co
 | `/api/desk` | The desk's own server | Keeps the private list. Does the matching, checks answers, locks after three wrong ones, signs claim tokens and books returns |
 | `/api/demo` | Each site's own server | The script that answers visitors without an AI key |
 
-A model reads what the visitor writes and talks to them. Everything that binds somebody is ordinary code: who is asked, what may be sent, whether an answer is right, whether a return is booked. [SECURITY.md](SECURITY.md) lists what could go wrong, what stops it, and the test that tries it.
+A model reads what the visitor writes and talks to them. Everything that binds somebody is ordinary code: who is asked, what may be sent, whether an answer is right, whether a return is booked. A desk's agent comes from the desk's site, so Lostline does not trust it either: only what you saw on the card goes to the desk's server. [SECURITY.md](SECURITY.md) lists what could go wrong, what stops it, and the test that tries it.
 
 ## Publish your own desk
 
@@ -48,7 +48,7 @@ npx playwright install chromium
 npm run build:local     # builds the five sites and checks every agent network
 npm run dev             # Lostline on http://localhost:8700, the desks on 127.0.0.1:8701 to 8704
 npm test                # the rules, the servers, the kit
-npm run test:e2e        # visitors in a real browser, against all five sites (stop "npm run dev" first)
+npm run test:e2e        # visitors, hostile desks and accessibility, in a real browser against all five sites (stop "npm run dev" first)
 ```
 
 `npm run test:real` runs the story once with a real model. `npm run check:live` looks at the published sites, including the sign-in pages of the AI providers, which can change without us.

@@ -7,6 +7,7 @@
 //
 // It speaks the OpenAI chat format at <site>/api/demo/v1. There is no CORS header, so only
 // this site's own pages can use it.
+import { CATEGORIES } from "./catalog.js";
 import { categoryFromWords, coloursFromWords, daysFromWords } from "./words.js";
 
 export const DEMO_MODEL = "lostline-scripted-demo";
@@ -96,6 +97,9 @@ class CallerScript {
     if (this.refsIn(this.said).length) {
       return say(`If that is what makes your item special, keep it for the desk: I do not pass it on. Press "Claim this" on the item's card, or type its reference. ${IN_THE_WINDOW}`);
     }
+    if (/\b(lost|left|forgot|missing|bags?)\b/.test(this.words)) {
+      return say(`Which of these comes closest: ${CATEGORIES.join(", ")}? Say it in one sentence, such as "I lost my blue backpack yesterday on the metro".`);
+    }
     return say(CallerScript.HELP);
   }
 
@@ -123,6 +127,9 @@ class CallerScript {
   matches(again) {
     const { value, text } = this.result;
     if (!value?.ok) return say(value?.reason || text || "That did not work. Please try again.");
+    if (value.answers.every(({ status }) => status === "declined")) {
+      return say("You said no to every desk, so nobody was asked. If you change your mind, press \"Check again\".");
+    }
     const fresh = new Set(value.new_items || []);
     const lines = [];
     for (const { matches = [], desk } of value.answers) {

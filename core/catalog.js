@@ -99,11 +99,11 @@ export function checkQuery(query, now) {
     return { ok: false, reason: "lost_to must be a date as YYYY-MM-DD.", field: "lost_to" };
   }
   if (to < from) {
-    return { ok: false, reason: "lost_to is before lost_from.", field: "lost_to" };
+    return { ok: false, reason: "The last day is before the first one.", field: "lost_to" };
   }
   const today = parseDay(isoDay(now));
   if (from > today) {
-    return { ok: false, reason: "lost_from is in the future.", field: "lost_from" };
+    return { ok: false, reason: "That day is in the future.", field: "lost_from" };
   }
   if ((to - from) / DAY_MS > 31) {
     return { ok: false, reason: "Search a window of 31 days or less.", field: "lost_to" };

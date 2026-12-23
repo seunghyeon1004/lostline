@@ -40,7 +40,7 @@ export class CounterPage {
       .catch(error => ({ ok: false, reason: error.message }));
     this.message.className = result.ok ? "ok" : "field-error";
     this.message.textContent = result.ok
-      ? `Handed in as ${result.item.item_ref}. Go back to Lostline and press "Check again". The desk will ask: "${result.question}" Your answer: ${secret.selectedOptions[0].text}.`
+      ? `Handed in as ${result.item.item_ref}. Go back to the tab with Lostline and press "Check again". The desk will ask: "${result.question}" Your answer: ${secret.selectedOptions[0].text}.`
       : result.reason;
     await this.refresh();
   }

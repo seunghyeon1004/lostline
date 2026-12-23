@@ -25,6 +25,8 @@ import { isoDay, readableDay } from "./catalog.js";
 
 const MAX_BODY = 4096;
 const MAX_HAND_INS_PER_VISITOR = 6;
+// Everyone sees a new item at the counter this long, then only the visitor who handed it in.
+export const NEW_ITEM_MS = 10 * 60_000;
 
 class DeskApi {
   constructor({ desk, inventory, getSecret, store, clock, onBooked }) {
@@ -71,6 +73,7 @@ class DeskApi {
 
   async read(params, request) {
     const now = this.clock();
+    const visitor = visitorKey(request);
     switch (params.get("op")) {
       case "search": {
         const query = {
@@ -80,21 +83,19 @@ class DeskApi {
           lost_to: params.get("lost_to") || undefined,
           zones: params.getAll("zones"),
         };
-        return json(200, { ...searchFound(this.inventory, query, now, await this.unclaimed()), desk: this.desk.name });
+        return json(200, { ...searchFound(this.inventory, query, now, await this.unclaimed(visitor, now)), desk: this.desk.name });
       }
       case "item":
-        return json(200, claimQuestion([...await this.unclaimed(), ...this.inventory], params.get("item_ref"), now));
+        return json(200, claimQuestion([...await this.unclaimed(visitor, now), ...this.inventory], params.get("item_ref"), now));
       case "info":
         return json(200, { ok: true, ...publicDeskInfo(this.desk, now) });
-      case "counter": {
-        const visitor = visitorKey(request);
+      case "counter":
         return json(200, {
           ok: true,
           questions: COUNTER_QUESTIONS.map(q => ({ id: q.id, question: q.question, answers: q.answers.map(({ id, text }) => ({ id, text })) })),
-          handed_in: (await this.unclaimed()).map(item => publicView(item, now)),
+          handed_in: (await this.unclaimed(visitor, now)).map(item => publicView(item, now)),
           your_returns: (await this.store.bookings()).filter(b => b.visitor === visitor).map(b => b.receipt),
         });
-      }
       default:
         return json(400, { ok: false, reason: `To read, op must be one of: ${DeskApi.READS.join(", ")}.`, field: "op" });
     }
@@ -109,27 +110,32 @@ class DeskApi {
     }
     switch (op) {
       case "verify":
-        return json(200, await this.verify(args, visitor, secret, now));
+        return json(200, await this.store.inTurn(attemptKey(args.item_ref, visitor), () => this.verify(args, visitor, secret, now)));
       case "return":
-        return json(200, await this.bookReturn(args, visitor, secret, now));
+        return json(200, await this.store.inTurn("bookings", () => this.bookReturn(args, visitor, secret, now)));
       case "hand_in":
-        return json(200, await this.handIn(args, visitor, now));
+        return json(200, await this.store.inTurn("handed-in", () => this.handIn(args, visitor, now)));
       default:
         return json(400, { ok: false, reason: `To write, op must be one of: ${DeskApi.WRITES.join(", ")}.`, field: "op" });
     }
   }
 
-  /** The items handed in at the counter whose return nobody has booked yet. */
-  async unclaimed() {
+  /**
+   * The items at the counter whose return nobody has booked yet. The next visitor finds the
+   * demo as it was made. New items show to everyone, because the address by which the desk
+   * knows a visitor can change between the counter and the search.
+   */
+  async unclaimed(visitor, now) {
     const [items, bookings] = await Promise.all([this.store.handedIn(), this.store.bookings()]);
     const booked = new Set(bookings.map(b => b.receipt.item_ref));
-    return items.filter(item => !booked.has(item.id));
+    return items.filter(item => !booked.has(item.id) && (item.by === visitor || now - item.at < NEW_ITEM_MS));
   }
 
+  /** Check one answer. Guesses sent at the same time still count one by one: see write. */
   async verify(args, visitor, secret, now) {
     const key = attemptKey(args.item_ref, visitor);
     this.limiter.restore(key, await this.store.misses(key));
-    const items = [...await this.unclaimed(), ...this.inventory];
+    const items = [...await this.unclaimed(visitor, now), ...this.inventory];
     const result = verifyOwnership(items, args, { limiter: this.limiter, clientKey: visitor, secret, desk: this.desk, now });
     if (result.result === "verified" || result.attempts_left !== undefined) {
       await this.store.saveMisses(key, this.limiter.entries.get(key) || null, LOCK_MS / 1000);
@@ -169,7 +175,7 @@ class DeskApi {
     if (!result.ok) {
       return result;
     }
-    await this.store.handIn({ ...result.item, by: visitor });
+    await this.store.handIn({ ...result.item, by: visitor, at: Number(now) });
     return { ok: true, item: publicView(result.item, now), question: result.item.question };
   }
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { createDeskHandler } from "../../core/desk-api.js";
+import { createDeskHandler, NEW_ITEM_MS } from "../../core/desk-api.js";
 import { DeskStore, KEEP_SECONDS, MemoryCache } from "../../core/desk-store.js";
 
 const SECRET = "test-secret-not-real-1234";
@@ -14,10 +14,10 @@ const hero = inventory.find(item => item.demo === "hero");
 
 /** A desk with its own clock and memory. copy() is another copy of its function. */
 class Desk {
-  constructor(secret = SECRET) {
+  constructor(secret = SECRET, Cache = MemoryCache) {
     this.now = Date.parse("2026-12-11T10:30:00Z");
     this.secret = secret;
-    this.cache = new MemoryCache(() => this.now);
+    this.cache = new Cache(() => this.now);
     this.staff = [];
     this.handler = this.copy();
   }
@@ -111,7 +111,40 @@ test("wrong answers count per visitor, across every copy of the function", async
   assert.equal((await guess("brass whistle", "a")).result, "verified");
 });
 
-test("an item handed in at the counter goes to one owner, and is forgotten after two hours", async () => {
+/** A cache as slow as a real one, so that requests sent together overlap. */
+class SlowCache extends MemoryCache {
+  async get(key) {
+    await new Promise(resolve => setTimeout(resolve, 2));
+    return super.get(key);
+  }
+
+  async set(...args) {
+    await new Promise(resolve => setTimeout(resolve, 2));
+    return super.set(...args);
+  }
+}
+
+test("guesses sent at the same time still get three tries", async () => {
+  const api = new Desk(SECRET, SlowCache);
+  const guesses = ["red ribbon", "keyring", "bear", "bell", "carabiner", "brass whistle"];
+  const answers = await Promise.all(guesses.map(answer => api.write({ op: "verify", item_ref: hero.id, answer })));
+  assert.deepEqual(answers.map(({ result }) => result), ["not_verified", "not_verified", "locked", "locked", "locked", "locked"]);
+  assert.ok(answers.every(answer => !answer.claim_token));
+});
+
+test("returns and hand-ins sent at the same time all count, and one item goes to one owner", async () => {
+  const api = new Desk(SECRET, SlowCache);
+  const handedIn = await Promise.all(["a", "b", "c"].map(clerk => api.write(HAND_IN, clerk)));
+  assert.equal((await api.read("op=counter")).handed_in.length, 3);
+
+  const [{ item }] = handedIn;
+  const claims = await Promise.all(["one", "two"].map(owner => api.claim(item.item_ref, "an origami crane", owner)));
+  assert.deepEqual(claims.map(({ ok }) => ok).sort(), [false, true]);
+  assert.equal(api.staff.length, 1);
+  assert.equal((await api.read("op=counter")).handed_in.length, 2);
+});
+
+test("an item handed in at the counter goes to one owner", async () => {
   const api = new Desk();
   assert.equal((await api.read(FIND_IT)).matches.length, 0);
   const { item, question } = await api.write(HAND_IN, "clerk");
@@ -121,14 +154,23 @@ test("an item handed in at the counter goes to one owner, and is forgotten after
 
   // Two people prove it at the same time. The second one is refused.
   const late = await api.write({ op: "verify", item_ref: item.item_ref, answer: "paper crane" }, "late");
-  assert.equal((await api.claim(item.item_ref, "an origami crane", "owner")).ok, true);
+  const { receipt } = await api.claim(item.item_ref, "an origami crane", "owner");
+  assert.ok(receipt.pickup.endsWith(`at the counter, ${desk.location}`), receipt.pickup);
   const refused = await api.write({ op: "return", item_ref: item.item_ref, claim_token: late.claim_token, slot: late.pickup_options[0].id, contact: CONTACT }, "late");
   assert.match(refused.reason, /already booked/);
   assert.equal((await api.read(FIND_IT, "late")).matches.length, 0);
+});
 
+test("the next visitor finds the demo as it was made", async () => {
+  const api = new Desk();
   await api.write(HAND_IN, "clerk");
-  api.now += KEEP_SECONDS * 1000;
-  assert.equal((await api.read(FIND_IT)).matches.length, 0);
+  const found = async visitor => (await api.read(FIND_IT, visitor)).matches.length;
+  assert.deepEqual([await found("clerk"), await found("next")], [1, 1]);
+  api.now += NEW_ITEM_MS;
+  assert.deepEqual([await found("clerk"), await found("next")], [1, 0]);
+  assert.equal((await api.read("op=counter", "next")).handed_in.length, 0);
+  api.now += KEEP_SECONDS * 1000 - NEW_ITEM_MS;
+  assert.deepEqual([await found("clerk"), await found("next")], [0, 0]);
 });
 
 test("one visitor can hand in six items and no more", async () => {

@@ -25,9 +25,10 @@ export class ClaimWindow {
     document.title = `Claim an item, ${DESK.name}`;
     document.documentElement.lang = "en";
     document.body.dataset.icon = DESK.icon;
-    const styles = el("link");
-    Object.assign(styles, { rel: "stylesheet", href: new URL("../styles.css", import.meta.url).href });
-    document.head.append(styles);
+    // The runtime's bridge page is made for a hidden frame, so it does not fit a phone's screen.
+    const viewport = Object.assign(el("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" });
+    const styles = Object.assign(el("link"), { rel: "stylesheet", href: new URL("../styles.css", import.meta.url).href });
+    document.head.append(viewport, styles);
     const header = el("header", "", "site-header");
     header.append(el("span", DESK.name, "brand"), el("span", "Fictional demo", "header-note"));
     const main = el("main", "", "claim-window");

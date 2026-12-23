@@ -281,7 +281,7 @@ dt { font-weight: 700; }
   #search-results .match { display: flex; flex-wrap: wrap; }
   #search-results .match .note { flex-basis: 100%; }
   #search-results .match button { margin-top: 6px; }
-  .site-footer a, .counter .lede a, .claim-form a {
+  .site-footer a, .claim-form a {
     display: inline-block;
     min-height: 44px;
     padding-block: 12px;

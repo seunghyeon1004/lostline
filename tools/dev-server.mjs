@@ -7,11 +7,13 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { hostedHere } from "../kit/site.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const env = process.argv.includes("--env") ? process.argv[process.argv.indexOf("--env") + 1] : "local";
 const origins = JSON.parse(await readFile(path.join(ROOT, "kit/origins.json"), "utf8"))[env];
 const config = JSON.parse(await readFile(path.join(ROOT, "kit/desks.config.json"), "utf8"));
+const hosted = config.desks.filter(hostedHere);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".hocon": "text/plain; charset=utf-8" };
 // A dev-only secret, never used in production (Vercel reads DESK_SECRET from its env).
 process.env.DESK_SECRET ||= "local-dev-secret-not-for-production";
@@ -63,7 +65,7 @@ export async function startAll() {
   const build = path.join(ROOT, "build", env);
   const sites = [
     { dir: path.join(build, "lostline"), origin: origins.lostline },
-    ...config.desks.map(desk => ({ dir: path.join(build, "desks", desk.project), origin: origins[desk.id] })),
+    ...hosted.map(desk => ({ dir: path.join(build, "desks", desk.project), origin: origins[desk.id] })),
   ];
   return Promise.all(sites.map(({ dir, origin }) => startSite({ dir, port: Number(new URL(origin).port) })));
 }
@@ -71,5 +73,5 @@ export async function startAll() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await startAll();
   console.log(`Lostline ${origins.lostline}/`);
-  for (const desk of config.desks) console.log(`${desk.short.padEnd(9)} ${origins[desk.id]}/`);
+  for (const desk of hosted) console.log(`${desk.short.padEnd(9)} ${origins[desk.id]}/`);
 }

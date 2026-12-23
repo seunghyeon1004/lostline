@@ -32,22 +32,27 @@ export function describeReport({ category, colours, lost_from: from, lost_to: to
 /**
  * The only thing a desk is sent when Lostline searches: the kind of item, its colours, the
  * days, and the places that are that desk's own.
+ *
+ * :return: {text, args}: the message on the consent card, and the same search as the
+ *   arguments of the desk's own search action.
  */
-export function searchRequest(report, desk) {
-  const colours = report.colours.length ? ` colours=${report.colours.join(",")}` : "";
-  const text = `SEARCH category=${report.category}${colours} from=${report.lost_from} to=${report.lost_to}`;
-  const zones = report.zones.filter(zone => desk.zones.includes(zone));
-  const withZones = `${text} zones=${zones.join(",")}`;
-  return zones.length && withZones.length <= CARD_LENGTH ? withZones : text;
+export function searchFor({ category, colours, lost_from, lost_to, zones }, desk) {
+  const args = { category, ...(colours.length && { colours }), lost_from, lost_to };
+  const text = `SEARCH category=${category}${colours.length ? ` colours=${colours.join(",")}` : ""} from=${lost_from} to=${lost_to}`;
+  const places = zones.filter(zone => desk.zones.includes(zone));
+  const withPlaces = `${text} zones=${places.join(",")}`;
+  return places.length && withPlaces.length <= CARD_LENGTH ? { text: withPlaces, args: { ...args, zones: places } } : { text, args };
 }
 
 /**
- * What this browser remembers: the report, the items already shown for it, when the desks
- * were last asked, and the returns booked. Storage can be off, so nothing depends on it.
+ * What this browser remembers: the report, the desks asked about it (host: yes or no), the
+ * items already shown for it, when the desks were last asked, and the returns booked.
+ * Storage can be off, so nothing depends on it.
  */
 export class Memory {
   constructor() {
     this.report = null;
+    this.asked = {};
     this.seen = [];
     this.checkedAt = null;
     this.returns = [];
@@ -67,7 +72,7 @@ export class Memory {
     }
   }
 
-  forget() {
-    this.save({ report: null, seen: [], checkedAt: null, returns: [] });
+  forgetReport() {
+    this.save({ report: null, asked: {}, seen: [], checkedAt: null });
   }
 }

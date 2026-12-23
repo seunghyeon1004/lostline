@@ -9,19 +9,23 @@ export const ORIGINS = JSON.parse(await readFile(new URL("../../kit/origins.json
 export const SAM = "I lost my blue backpack yesterday between the airport and the stadium. I took the metro, Line 2.";
 export const CONTACT = { name: "Sam Example", phone: "+1 555 0199 123", email: "sam@example.com" };
 
+const COMPUTER = { viewport: { width: 1280, height: 900 } };
+// A real phone's browser lays a page out for its narrow screen only if the page asks for it.
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
 /** One visitor: their own browser, and a record of every request and page error. */
 export class Visitor {
   /**
    * :param t: The node:test context, which closes the browser at the end.
-   * :param options: {name, viewport, prepare}. prepare(context) runs before the page opens.
+   * :param options: {name, phone, prepare}. prepare(context) runs before the page opens.
    */
-  static async arrive(t, { name = t.name, viewport = { width: 1280, height: 900 }, prepare } = {}) {
+  static async arrive(t, { name = t.name, phone = false, prepare } = {}) {
     const browser = await chromium.launch();
     t.after(() => browser.close());
-    const context = await browser.newContext({ viewport, userAgent: `Lostline test, ${name}` });
+    const context = await browser.newContext({ ...(phone ? PHONE : COMPUTER), userAgent: `Lostline test, ${name}` });
     // Every step is quick here, so a broken one should say so quickly.
     context.setDefaultTimeout(10_000);
-    const visitor = new Visitor(context);
+    const visitor = new Visitor(context, phone);
     context.on("page", page => {
       page.on("pageerror", error => visitor.errors.push(error.message));
       page.on("console", message => message.type() === "error" && visitor.errors.push(message.text()));
@@ -32,8 +36,9 @@ export class Visitor {
     return visitor;
   }
 
-  constructor(context) {
+  constructor(context, phone) {
     this.context = context;
+    this.phone = phone;
     this.requests = [];
     this.errors = [];
   }
@@ -69,9 +74,9 @@ export class Visitor {
   async openClaimWindow(itemRef) {
     await this.page.click(`.match[data-item="${itemRef}"] button`);
     await this.answerCards(["allow"]);
-    const opened = this.context.waitForEvent("page");
-    await this.page.click(".ns-action-window [data-d=open]");
-    const popup = await opened;
+    const [popup] = await Promise.all([this.context.waitForEvent("page"), this.page.click(".ns-action-window [data-d=open]")]);
+    // A phone has no small windows: it opens a tab as wide as its screen.
+    if (this.phone) await popup.setViewportSize(PHONE.viewport);
     await popup.waitForSelector("#return-answer");
     return popup;
   }
@@ -106,12 +111,13 @@ export async function useOwnKey(context, decide = () => null) {
   await saveKey(context, { router: ROUTER, key: KEY, model: "m1" });
 }
 
-/** Put a key in the browser's storage, as the page's AI model settings do. */
+/** Put a key in the browser's storage for Lostline's site, as its AI model settings do. */
 export function saveKey(context, provider) {
-  return context.addInitScript(provider => {
+  return context.addInitScript(({ provider, origin }) => {
+    if (location.origin !== origin) return;
     const updatedAt = new Date().toISOString();
     localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [{ id: "e2e", name: "E2E", runner: false, updatedAt, ...provider }] }));
-  }, provider);
+  }, { provider, origin: ORIGINS.lostline });
 }
 
 /** Answer an item's question in the desk's form, then book its return. */

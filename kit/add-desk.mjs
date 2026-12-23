@@ -25,4 +25,6 @@ config.desks = [...others, desk];
 origins[env][desk.id] = origin;
 await writeFile(path.resolve(ROOT, configFile), `${JSON.stringify(config, null, 2)}\n`);
 await writeFile(path.resolve(ROOT, originsFile), `${JSON.stringify(origins, null, 2)}\n`);
-console.log(`Added ${desk.name} at ${origin}. Now build Lostline for "${env}" and deploy it.`);
+console.log(`Added ${desk.name} at ${origin}. These facts go into Lostline's page and to its assistant. Read them first:`);
+for (const [name, value] of Object.entries({ ...desk, hours: desk.hours.text })) console.log(`  ${name}: ${[value].flat().join(", ")}`);
+console.log(`If they are what a desk would say of itself, build Lostline for "${env}" and deploy it.`);

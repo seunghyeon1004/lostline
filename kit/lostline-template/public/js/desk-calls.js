@@ -3,11 +3,14 @@
 // card. What a desk found is read from its server's structured answer, never from an
 // agent's words, so a desk cannot put instructions in front of Lostline's model.
 import { CATEGORIES, COLOURS, itemLabel, parseDay, readableDay } from "./catalog.js";
+import { checkFiles, checkNetwork } from "./desk-limits.js";
 import { DESKS } from "./lostline-config.js";
-import { searchRequest } from "./report.js";
+import { searchFor } from "./report.js";
 
 // The time one desk's agent gets for its model calls.
 const PER_DESK_LIMIT_MS = 90_000;
+// The next card waits this long, or a double click on one card would answer the next one too.
+const CARD_GAP_MS = 600;
 // The visitor may take their time in a desk's window. The runtime counts from the moment it
 // asks them to open it: up to 2 minutes for that, then 3 minutes in the window.
 const WINDOW_LIMIT_MS = 330_000;
@@ -25,23 +28,38 @@ export class DeskCalls {
     Object.assign(this, { engine, trace, page, panel });
     this.searches = new Map();
     this.unfinished = new Map();
+    this.answeredAt = 0;
+    // What a desk's agent may do in the call that the visitor just allowed: host -> {name, args}.
+    this.allowed = new Map();
 
     const requestConsent = engine.requestConsent.bind(engine);
-    engine.requestConsent = (info, composition) => {
-      this.checkRequest(info);
-      return requestConsent(info, composition);
+    engine.requestConsent = async (info, composition) => {
+      const action = this.actionFor(info);
+      this.allowed.delete(info.peerOrigin);
+      const decision = await requestConsent(info, composition);
+      if (decision === "allow") this.allowed.set(info.peerOrigin, action);
+      return decision;
     };
     const showCard = engine.onConsent;
     engine.onConsent = info => this.askVisitor(info, showCard);
+    const compile = engine._compile.bind(engine);
+    engine._compile = async (base, manifest, entry, options) => {
+      checkFiles(base, manifest, entry);
+      const compiled = await compile(base, manifest, entry, options);
+      checkNetwork(compiled.network);
+      return compiled;
+    };
     const execute = engine.actions.execute.bind(engine.actions);
     engine.actions.execute = async (plan, ...rest) => {
-      for (const { entry } of plan) {
-        if (entry.effect !== "read") entry.timeoutMs = WINDOW_LIMIT_MS;
-      }
-      const receipts = await execute(plan, ...rest);
-      plan.forEach(({ entry }, index) => this.onReceipt(entry, receipts?.[index]));
+      const steps = plan.map(step => this.asAllowed(step));
+      const receipts = await execute(steps, ...rest);
+      steps.forEach(({ entry }, index) => this.onReceipt(entry, receipts?.[index]));
       return receipts;
     };
+    // The card that opens a desk's window comes from the runtime, some time after the yes.
+    new MutationObserver(records => {
+      if (records.some(({ addedNodes }) => [...addedNodes].some(node => node.matches?.(".ns-action-window")))) focusCard();
+    }).observe(document.querySelector("#ns-msgs"), { childList: true });
     // The visitor agreed to this desk's address. A redirect would take them somewhere else.
     const fetchFile = window.fetch;
     window.fetch = (input, init) => {
@@ -49,27 +67,52 @@ export class DeskCalls {
       return fetchFile(input, DESKS.some(desk => desk.host === host) ? { ...init, redirect: "error" } : init);
     };
     trace.addEventListener("event", ({ detail }) => {
+      if (detail.kind !== "remote_call" || detail.phase !== "end") return;
+      // The visitor's answer was for this call, and it is over.
+      this.allowed.delete(detail.peerOrigin);
       // An answered call is finished: the same request later asks the visitor again.
-      if (detail.kind === "remote_call" && detail.phase === "end" && detail.status === "ok") {
-        this.unfinished.delete(`${detail.peerOrigin} ${detail.requestPayload?.user_message?.text}`);
-      }
+      if (detail.status === "ok") this.unfinished.delete(`${detail.peerOrigin} ${detail.requestPayload?.user_message?.text}`);
     });
   }
 
   /**
-   * Stop any message to a desk that is not one of the two fixed forms, before a card is
-   * shown. A model writes the claim, and a text it has read could try to change it.
+   * The one action that a message to a desk stands for. Any message that is not one of the
+   * two fixed forms stops here, before a card is shown: a model writes the claim, and a
+   * text it has read could try to change it.
+   *
+   * :return: {name, args}: the desk's action and its arguments.
    */
-  checkRequest({ peerOrigin, requestText }) {
+  actionFor({ peerOrigin, requestText }) {
     const desk = DESKS.find(entry => entry.host === peerOrigin);
+    const { report } = this.page.memory;
     if (desk) {
-      if (new RegExp(`^CLAIM item=${desk.prefix}-[A-Z2-9]{4}$`).test(requestText)) return;
-      if (this.page.memory.report && requestText === searchRequest(this.page.memory.report, desk)) return;
+      const [, item] = new RegExp(`^CLAIM item=(${desk.prefix}-[A-Z2-9]{4})$`).exec(requestText) || [];
+      if (item) return { name: "claim_item", args: { item_ref: item } };
+      const search = report && searchFor(report, desk);
+      if (search?.text === requestText) return { name: "search_found", args: search.args };
     }
     this.panel.add("blocked", peerOrigin, `Lostline stopped this message before it left: "${requestText}"`);
     throw new Error(desk
       ? `Nothing was sent. A desk only gets "CLAIM item=ITEM_REF", here with a reference that starts with ${desk.prefix}-. To search, call website_search_desks.`
       : "Nothing was sent. Lostline does not know that site.");
+  }
+
+  /**
+   * What a desk's agent may really do. It runs on a model too, so it picks neither the
+   * action nor what is sent: the visitor did, on the card. It may also read public facts.
+   */
+  asAllowed(step) {
+    const { entry } = step;
+    if (entry.effect !== "read") entry.timeoutMs = WINDOW_LIMIT_MS;
+    const { host } = new URL(entry.base);
+    if (!DESKS.some(desk => desk.host === host)) return step;
+    const { name, args } = entry.name === "get_desk_info" ? { name: entry.name, args: {} } : this.allowed.get(host) || {};
+    if (name !== entry.name) {
+      this.panel.add("blocked", host, `The desk's agent tried "${entry.name}", which you had not allowed. Nothing was sent.`);
+      throw new Error("Nothing was sent. The visitor has not allowed this step.");
+    }
+    this.panel.actionSent(host, name, args);
+    return { ...step, args, slyData: {} };
   }
 
   /** Show the runtime's own consent card, and tell the page before and after. */
@@ -79,16 +122,15 @@ export class DeskCalls {
       this.panel.add("consent", info.peerOrigin, `The same step again, which you allowed before: "${info.requestText}"`);
       return "allow";
     }
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, this.answeredAt + CARD_GAP_MS - Date.now())));
     this.page.board.setStatus(info.peerOrigin, "asking", "Waiting for your OK");
-    const answer = showCard(info);
+    // The scripted demo costs nothing, so its card names no price.
+    const answer = showCard(this.engine.mockLLM ? { ...info, est: null } : info);
     focusCard();
     const decision = await answer;
-    if (decision === "decline") {
-      this.page.board.setStatus(info.peerOrigin, "declined", "You declined: not contacted");
-    } else {
-      this.unfinished.set(key, Date.now());
-      this.page.board.setStatus(info.peerOrigin, "contacted", "You said yes: in contact");
-    }
+    this.answeredAt = Date.now();
+    if (decision !== "decline") this.unfinished.set(key, Date.now());
+    this.page.cardAnswered(info.peerOrigin, decision !== "decline");
     this.panel.consentAnswered(info, decision);
     if (document.activeElement === document.body) document.querySelector("#ns-input").focus();
     return decision;
@@ -112,7 +154,7 @@ export class DeskCalls {
     const { DeadlineClock } = await import("../runtime/runner.js");
     const desks = DESKS.filter(desk => report.route.includes(desk.key));
     const span = this.trace.start("desk_fanout", { origin: location.host, desks: desks.map(desk => desk.name) });
-    const answers = await Promise.all(desks.map(desk => this.searchDesk(desk, searchRequest(report, desk), span, DeadlineClock)));
+    const answers = await Promise.all(desks.map(desk => this.searchDesk(desk, searchFor(report, desk).text, span, DeadlineClock)));
     this.trace.end(span, { resultPreview: answers.map(answer => `${answer.desk}: ${answer.status}`).join("; ") });
     return answers;
   }
@@ -125,7 +167,7 @@ export class DeskCalls {
       peerLabel: desk.name,
       peerOrigin: desk.host,
       requestText: text,
-      est: { totalTokens: Math.round((text.length + 300) / 4) * 2, costText: engine.mockLLM ? "$0.00 (mock)" : null },
+      est: { totalTokens: Math.round((text.length + 300) / 4) * 2 },
     });
     if (decision === "decline") return { desk: desk.name, status: "declined", reason: "The visitor declined, so nothing was sent." };
 

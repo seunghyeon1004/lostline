@@ -74,17 +74,24 @@ Another host works too. It has to serve `public/` as files, send the headers in 
 npm run check:desk -- https://harbour-ferry-lost.example
 ```
 
-This starts a Lostline on your computer that knows only your desk. In a real browser it asks for every kind of item and looks at what comes back. It also tries to open your claim window, which has to fail, because your desk does not trust that caller.
+This starts a Lostline on your computer that knows only your desk. In a real browser it asks for every kind of item and looks at what comes back. Then it tries what has to fail: a wrong answer, a return without a proof, and your claim window, because your desk does not trust that caller.
 
 ```
-PASS Its server answers its own pages and refuses other sites
-PASS It can check an owner's answer
 PASS Its list of items is not served as a file
+PASS Its server answers its own pages with this desk's facts
+PASS Its server refuses other sites
+PASS Nobody can list its items: a search needs a kind of item and a day
 PASS Other sites can load its manifest, agent network and bridge
 PASS Its agent answered all 16 searches, with 6 matches
 PASS A search shows only coarse facts
-PASS It opens no claim window for a caller it does not trust
+PASS Every match is in the form that Lostline takes over
+PASS Its claim window stays closed for a caller it does not trust
+PASS It knows which items it has
+PASS It refuses a wrong answer
+PASS It books no return without a proof
 ```
+
+A line with `NOT CHECKED` names what it could not try, such as a claim at a desk that has no items yet.
 
 ## 6. Let others ask you
 
@@ -97,11 +104,13 @@ npm run add:desk -- https://harbour-ferry-lost.example --env prod
 npm run build:prod
 ```
 
+`add:desk` prints your facts, so that a person reads them before they go into the caller's page.
+
 To be added to our Lostline, open an issue with your address.
 
 ## Before real owners use it
 
-- **Your records.** The demo forgets bookings after two hours. Connect your own database in `core/desk-store.js`, behind the same methods, and read the items from it in `kit/desk-template/api/desk.js`.
+- **Your records.** The demo forgets bookings after two hours, and two copies of its server can overwrite each other. Connect your own database in `core/desk-store.js`, behind the same methods, and read the items from it in `kit/desk-template/api/desk.js`.
 - **Your staff.** The demo checks the owner's name and phone number and then drops them. Pass `onBooked({ receipt, contact })` to `createDeskHandler` in `api/desk.js`, and send the booking to the people at your counter.
 - **The open counter.** `counter.html` lets anyone hand in an item, so that visitors of the demo can play the clerk. Put it behind your staff login, or remove the page and the `hand_in` operation.
 - **Guesses from many addresses.** Three wrong answers lock an item for one visitor. Add a limit for each item. [SECURITY.md](../SECURITY.md) says why the demo has none.

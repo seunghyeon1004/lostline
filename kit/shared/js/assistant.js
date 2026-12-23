@@ -64,7 +64,8 @@ function refreshButtons() {
  * Make a button that sends a message in the chat, as if the visitor had typed it. It rests
  * while the agents work, because a message sent then would change the running request.
  *
- * :param message: The message, or a function that writes it when the button is pressed.
+ * :param message: The message, or a function that writes it when the button is pressed. An
+ *   empty message is not sent.
  */
 export function messageButton(label, message, className = "secondary") {
   const button = el("button", label, className);
@@ -73,10 +74,12 @@ export function messageButton(label, message, className = "secondary") {
   button.setAttribute("aria-disabled", String(!chatIsFree()));
   button.addEventListener("click", () => {
     if (!chatIsFree()) return;
-    document.querySelector("#ns-input").value = typeof message === "function" ? message() : message;
+    const text = typeof message === "function" ? message() : message;
+    if (!text) return;
+    document.querySelector("#ns-input").value = text;
     setStarting(true);
     document.querySelector("#ns-send").click();
-    document.querySelector("#agent-app").scrollIntoView({ block: "nearest" });
+    document.querySelector("#assistant").scrollIntoView({ block: "nearest" });
   });
   return button;
 }

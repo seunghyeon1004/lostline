@@ -98,11 +98,14 @@ export class ClaimForm {
       if (!row) return this.stop("Nothing was booked", result.reason);
       row.fail(result.reason);
     });
+    // The heading, not the first field: on a phone that field is below the pickup times.
+    this.title.tabIndex = -1;
+    this.title.focus();
   }
 
   showReceipt({ receipt, already_booked: again }) {
     const facts = el("dl", "", "summary");
-    for (const [name, value] of [["Item", `${receipt.label} (${receipt.item_ref})`], ["Pickup", receipt.pickup], ["Where", DESK.location], ["Bring", receipt.bring]]) {
+    for (const [name, value] of [["Item", `${receipt.label} (${receipt.item_ref})`], ["Pickup", receipt.pickup], ["Bring", receipt.bring]]) {
       facts.append(el("dt", name), el("dd", value));
     }
     const box = el("div", "", "receipt");
@@ -135,7 +138,7 @@ export class ClaimForm {
     cancel.addEventListener("click", () => {
       if (this.sending) return;
       this.box.remove();
-      this.finish({ ok: false, reason: "The owner closed the desk's form. Nothing was booked." });
+      this.finish({ ok: false, reason: "The desk's form was closed. Nothing was booked." });
     });
     const actions = el("div", "", "actions");
     actions.append(el("button", submitLabel), cancel);
@@ -173,7 +176,7 @@ export class ClaimForm {
     Object.assign(link, { href: page, target: "_blank", rel: "noopener" });
     link.addEventListener("click", () => {
       // The new tab must open before the caller closes this window.
-      setTimeout(() => this.ended || this.finish({ ok: false, reason: `The owner is claiming it on the desk's own page instead: ${page}` }), 500);
+      setTimeout(() => this.ended || this.finish({ ok: false, reason: `The claim goes on in the desk's own page instead: ${page}` }), 500);
     });
     const text = el("span", "This window stays open for 3 minutes. Need longer? ");
     this.timeLimit = el("p", "", "note");

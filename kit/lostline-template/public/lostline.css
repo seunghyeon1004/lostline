@@ -71,6 +71,8 @@
   background: currentColor;
   clip-path: polygon(0 42%, 72% 42%, 45% 10%, 56% 0, 100% 50%, 56% 100%, 45% 90%, 72% 58%, 0 58%);
 }
+/* Once there is something to claim, claiming is the main step. */
+.lostline:has(.match) #examples button:first-child:not([aria-disabled=true]) { color: var(--ink); background: var(--paper); }
 .layout {
   grid-area: 2 / 1 / auto / -1;
   display: grid;
@@ -92,6 +94,9 @@
 .caller #agent-app .ns-consent-actions [data-d="open"] { background: var(--ink); }
 #more-title { grid-area: 3 / 1 / auto / -1; margin: 32px 0 12px; }
 .persona .secondary { grid-row: 4; align-self: stretch; text-align: left; }
+/* These come before the route in the document and are drawn after it. The browser must not
+   hold them in place when something in the route opens. */
+#more-title, .persona .secondary { overflow-anchor: none; }
 
 /* Every stop is a real operator. A solid section joins consecutive desks
    on the report. The line breaks on either side of a skipped operator. */
@@ -174,8 +179,8 @@
 .desk:has(.desk-words) .status { align-self: start; }
 .desk:has([data-state="asking"]) .stop { outline: 5px solid var(--signal); }
 .status[data-state="asking"] { background: var(--signal); color: var(--ink); padding: 3px 7px; }
-.status[data-state="declined"], .status[data-state="error"] { color: var(--bad); }
-.status:is([data-state="none"], [data-state="contacted"]) { color: var(--ink); }
+.status[data-state="error"] { color: var(--bad); }
+.status:is([data-state="none"], [data-state="contacted"], [data-state="declined"]) { color: var(--ink); }
 .status[data-state="found"], .status[data-state="booked"] { color: var(--ok); }
 .status[data-state="booked"], .new { background: var(--ok); color: var(--paper); padding: 2px 6px; }
 .desk:has([data-state="found"]) .stop, .desk:has([data-state="booked"]) .stop {
@@ -208,13 +213,15 @@
 .report-form summary { width: fit-content; }
 #report-form { margin-bottom: 16px; }
 #route-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 2px 10px; }
-.privacy { margin-top: 8px; max-width: 60ch; font-weight: 500; }
+.privacy { display: none; margin-top: 8px; max-width: 60ch; font-weight: 500; }
+.side:has(.match) .privacy { display: block; }
 #returns { border-top: 3px solid var(--ok); margin-top: 16px; padding-top: 14px; }
 .receipt-list li { margin-block: 12px; }
 .receipt-list .ref { display: block; color: var(--ok); font-size: 1.25rem; }
 
 /* Latest events first, with totals outside the scrolling history. */
 .trace { grid-column: 1 / -1; grid-row: 5; margin-top: 36px; padding-top: 18px; border-top: 3px solid; }
+#returns > .plain { padding-inline: 0; }
 .counters { display: flex; flex-wrap: wrap; gap: 12px 56px; margin-top: 16px; }
 .counters div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .counters dt { color: var(--muted); font-weight: 400; }
