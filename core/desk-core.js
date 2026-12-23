@@ -533,12 +533,16 @@ export function requestReturn(items, desk, args, env) {
   for (let i = 0; i < 6; i++) {
     code += TOKEN_ALPHABET[digest[i] % TOKEN_ALPHABET.length];
   }
+  const { label, category, colours } = publicView(item, env.now);
   return {
     ok: true,
     receipt: {
       request_id: `${desk.prefix}-R-${code}`,
       item_ref: item.id,
-      label: publicView(item, env.now).label,
+      label,
+      category,
+      colours,
+      slot: slot.id,
       pickup: slot.id === "courier" ? slot.label : `${slot.label}, ${desk.location}`,
       desk: desk.name,
       bring: slot.id === "courier" ? "Keep your phone on: the courier calls before delivery." : "Bring photo ID that matches the name you gave.",

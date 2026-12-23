@@ -88,7 +88,8 @@ describe("Later the same day", { concurrency: true }, () => {
     const owner = await Visitor.arrive(t);
     const cards = owner.page.locator(".ns-consent:not(.ns-action-window) .ns-consent-sub");
     await owner.openLostline();
-    await owner.say("I left my green umbrella in a cab to the stadium today.");
+    // Not the umbrella: the owner of the first scenario hands one in at the same time.
+    await owner.say("I left my grey scarf in a cab to the stadium today.");
     await owner.answerCards(["always", "allow"]);
     await owner.lastAnswer();
     const [always, other] = await cards.allInnerTexts();

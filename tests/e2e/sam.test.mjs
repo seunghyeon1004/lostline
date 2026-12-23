@@ -1,7 +1,9 @@
 // The main story, without a key: Sam asks three desks, declines one, and claims the bag.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { claimIn, CONTACT, ORIGINS, SAM, Visitor } from "./harness.mjs";
+import { MODEL } from "../../core/claude-chat.js";
+import { DEMO_MODEL } from "../../core/demo-model.js";
+import { answerWithScript, claimIn, CONTACT, ORIGINS, SAM, Visitor } from "./harness.mjs";
 
 describe("Sam's search", { concurrency: true }, () => {
   test("Sam finds the backpack and claims it, without an AI key", async t => {
@@ -27,6 +29,7 @@ describe("Sam's search", { concurrency: true }, () => {
     await closed;
 
     const booked = await sam.lastAnswer();
+    assert.match(booked, /^Your return is booked at Calder Metro.* at the counter, Central Station, .* Bring photo ID/);
     const [requestId] = booked.match(/MET-R-[A-Z0-9]{6}/);
     assert.match(await sam.text("#receipt-list"), new RegExp(requestId));
     assert.match(await sam.text('.match[data-item="MET-E82M"]'), new RegExp(`Booked as ${requestId}`));
@@ -54,6 +57,49 @@ describe("Sam's search", { concurrency: true }, () => {
       await visitor.say(question);
       assert.match(await visitor.lastAnswer(), answer);
     }
+  });
+
+  test("The page says whether an AI model answers or the script", async t => {
+    let writer = MODEL;
+    const visitor = await Visitor.arrive(t, { prepare: context => answerWithScript(context, undefined, () => writer) });
+    await visitor.openLostline();
+    assert.match(await visitor.text("#assistant-status"), /^Ready\. An AI model answers here, Claude Haiku 5\.5, and this site pays for it\./);
+    assert.match(await visitor.page.locator("#ns-in-use").textContent(), /paid for by this site/);
+    await visitor.say(SAM);
+    assert.doesNotMatch(await visitor.text(".ns-consent"), /token|\$/, "a card names no price, because the visitor pays nothing");
+    await visitor.answerCards(["decline", "allow", "decline"]);
+    await visitor.lastAnswer();
+    assert.equal(await visitor.text("#model-route"), "this site, then Anthropic");
+    assert.match(await visitor.text("#trace-list"), /Its model calls go to this site, then Anthropic, and never to the desk\./);
+
+    // In the middle of the visit the model gives no reply, and then the day's budget is used up.
+    for (const [name, route] of [[`${DEMO_MODEL}, after ${MODEL}`, "this site, then Anthropic"], [DEMO_MODEL, "this site's script"]]) {
+      writer = name;
+      await visitor.say("Which desks can you ask, and when are they open?");
+      await visitor.lastAnswer();
+      assert.match(await visitor.text("#assistant-status"), /^Ready\. A script answers for now, not the AI model/);
+      assert.equal(await visitor.page.locator("#ns-in-use").textContent(), "In use: a script, no AI model");
+      assert.equal(await visitor.text("#model-route"), route);
+    }
+    const cards = visitor.requests.at(-1).body.match(/card_for_this_report[^a-z]+[a-z_]+/g).map(card => card.replace(/.*[^a-z_]/, ""));
+    assert.deepEqual(cards, ["visitor_said_no", "visitor_said_yes", "visitor_said_no", "not_shown"], "the model can read who was asked");
+  });
+
+  test("Without its own limits around it, the chat does not run", async t => {
+    const broken = "export class DeskCalls { constructor() { throw new Error(\"Injected by the test\"); } }";
+    const visitor = await Visitor.arrive(t, { prepare: context => context.route("**/js/desk-calls.js", route => route.fulfill({ contentType: "text/javascript", body: broken })) });
+    await visitor.page.goto(`${ORIGINS.lostline}/`);
+    await visitor.page.waitForSelector("text=The assistant could not load");
+    assert.equal(await visitor.page.locator("#ns-input").count(), 0);
+  });
+
+  test("The assistant runs, with its limits, when the site cannot say who answers", async t => {
+    const visitor = await Visitor.arrive(t, { prepare: context => context.route("**/api/ai/v1/models", route => route.abort()) });
+    await visitor.openLostline();
+    assert.match(await visitor.text("#assistant-status"), /^Ready\. A script answers for now/);
+    await visitor.say(SAM);
+    await visitor.answerCards(["decline", "allow", "decline"]);
+    assert.match(await visitor.lastAnswer(), /You declined Riverside Stadium/);
   });
 
   test("A double click on one card does not answer the next one", async t => {

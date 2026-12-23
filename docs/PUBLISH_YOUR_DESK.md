@@ -66,6 +66,14 @@ npx vercel deploy --prod
 
 `DESK_SECRET` signs the proof that somebody answered an item's question. Without it, the desk can search but not hand anything back.
 
+Your desk's assistant answers with a small script. To let Claude answer visitors who bring no AI key, at your cost, make an [Anthropic API key](https://platform.claude.com/), give it a spending limit there, and add it before you deploy:
+
+```shell
+npx vercel env add SITE_AI_KEY production
+```
+
+The desk stops asking Claude after about 0.25 US dollars a day. `SITE_AI_DAILY_USD` sets another amount. Its own count is a rough one, so the limit on the key is the one to rely on.
+
 Another host works too. It has to serve `public/` as files, send the headers in `vercel.json` and run the functions in `api/`, which take a standard `Request` and return a `Response`.
 
 ## 5. Check it from the outside

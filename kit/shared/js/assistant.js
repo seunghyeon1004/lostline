@@ -5,7 +5,9 @@ import { MessageClock } from "./message-clock.js";
 import { keepDotsOut } from "./plain-dots.js";
 
 const BASE = new URL("../", import.meta.url).href;
-const DEMO = "Ready. This is a scripted demo, not an AI model, so it follows simple requests like the examples. For free conversation, add your own AI key in AI model settings.";
+const PAID_MODEL = name => `Ready. An AI model answers here, ${name}, and this site pays for it. It reads what you type, so keep proof and contact details for the desk's own form.`;
+const SCRIPT = "Ready. A script answers for now, not the AI model, which may still read what you type. The script follows simple requests like the examples. For free conversation, add your own AI key in AI model settings.";
+const OWN_KEY = "Ready. Your AI key stays in this browser. Your AI provider reads what you type here.";
 const NEEDS_KEY = "This model needs your AI provider's key. Add it in AI model settings below. The rest of the page works without it.";
 const FAILED = "The assistant could not load. The rest of this page works without it.";
 
@@ -14,33 +16,61 @@ const FAILED = "The assistant could not load. The rest of this page works withou
 // the press on, or a second press would send the message twice. If the agents have not
 // started after this long, the message was not sent.
 const START_MS = 5000;
+// How long to wait for the site to say who answers. The first reply says it too.
+const LOOKUP_MS = 4000;
 let starting = 0;
 
 /**
  * Boot the runtime in #agent-app and say in #assistant-status how it went.
  *
- * :param texts: {greeting, ready}: the chat's first message, and the status line when the
- *   visitor's own model is connected.
- * :return: {engine, trace}, or null when the runtime could not load.
+ * :param greeting: The chat's first message.
+ * :param protect: protect({engine, trace}) puts the page's own limits around the runtime. It
+ *   runs before the visitor can send anything. If it fails, the chat goes away.
+ * :return: Whether the assistant runs.
  */
-export async function bootAssistant({ greeting, ready }) {
+export async function bootAssistant(greeting, protect = () => {}) {
   const status = document.querySelector("#assistant-status");
+  const app = document.querySelector("#agent-app");
   try {
-    keepDotsOut(document.querySelector("#agent-app"));
+    keepDotsOut(app);
     const { boot } = await import("../runtime/index.js");
     const { engine, trace } = await boot("#agent-app", { originUrl: BASE, sandboxWorkerUrl: `${BASE}runtime/sandbox-worker.js` });
+    protect({ engine, trace });
     new MessageClock(engine);
     const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
     if (!needsKey) document.querySelector("#ns-msgs .ns-msg.bot").textContent = greeting;
-    status.textContent = needsKey ? NEEDS_KEY : engine.mockLLM ? DEMO : ready;
+    if (engine.publisherFundedLLM) await sayWhoAnswers(status, trace);
+    else status.textContent = needsKey ? NEEDS_KEY : OWN_KEY;
     new MutationObserver(() => setStarting(false)).observe(document.querySelector(".ns-inputbar"), { attributeFilter: ["data-turn-active"] });
     refreshButtons();
-    return { engine, trace };
+    return true;
   } catch (error) {
+    app.replaceChildren();
     status.textContent = FAILED;
     console.error("Assistant startup failed", error);
-    return null;
+    return false;
   }
+}
+
+/**
+ * Say whether the AI model that this site pays for answers, or the script. The site tells it
+ * before the first message. The script can take over at any time, so later the runtime's
+ * trace tells it with every reply.
+ */
+async function sayWhoAnswers(status, trace) {
+  const inUse = document.querySelector("#ns-in-use");
+  const settings = inUse.textContent;
+  const say = scripted => {
+    status.textContent = scripted ? SCRIPT : PAID_MODEL(status.dataset.model);
+    inUse.textContent = scripted ? "In use: a script, no AI model" : settings;
+  };
+  trace.addEventListener("event", ({ detail }) => {
+    if (detail.kind === "model_call" && detail.phase === "end" && detail.status === "ok") say(detail.mock);
+  });
+  const scripted = await fetch(`${BASE}api/ai/v1/models`, { signal: AbortSignal.timeout(LOOKUP_MS) })
+    .then(async reply => (await reply.json()).data[0].scripted)
+    .catch(() => true);
+  say(scripted);
 }
 
 /** Whether the chat can take a new message: it has loaded and no agent is working. */

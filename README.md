@@ -19,7 +19,7 @@ Open [lostline.vercel.app](https://lostline.vercel.app). You need no account and
 3. Look at "What left your browser".
 4. Press "Look for something not handed in yet". No desk has the umbrella. Hand one in at the cab desk's demo counter, go back and press "Check again".
 
-Without a key, a small script answers instead of an AI model, and the page says so. For free conversation, add a key from any OpenAI-compatible provider in "AI model settings". It stays in your browser.
+You talk to an AI model, Claude Haiku 5.5, and we pay for it. When the day's budget is used up, a small script answers instead, and the page says so. To use a model of your own, add a key from any OpenAI-compatible provider in "AI model settings". It stays in your browser.
 
 ## How it works
 
@@ -32,7 +32,7 @@ Five sites on five addresses. Each is an [agentic website](https://github.com/co
 | A desk's bridge | A hidden frame on the desk's site | Shares the search with any agent site, and the claim window only with callers the desk trusts |
 | The claim window | A window on the desk's site | The owner answers the item's question, picks a pickup time and types their contact details |
 | `/api/desk` | The desk's own server | Keeps the private list. Does the matching, checks answers, locks after three wrong ones, signs claim tokens and books returns |
-| `/api/demo` | Each site's own server | The script that answers visitors without an AI key |
+| `/api/ai` | Each site's own server | Lets Claude answer visitors who bring no AI key, within a daily budget. A script stands in when Claude cannot |
 
 A model reads what the visitor writes and talks to them. Everything that binds somebody is ordinary code: who is asked, what may be sent, whether an answer is right, whether a return is booked. A desk's agent comes from the desk's site, so Lostline does not trust it either: only what you saw on the card goes to the desk's server. [SECURITY.md](SECURITY.md) lists what could go wrong, what stops it, and the test that tries it.
 
@@ -51,13 +51,13 @@ npm test                # the rules, the servers, the kit
 npm run test:e2e        # visitors, hostile desks and accessibility, in a real browser against all five sites (stop "npm run dev" first)
 ```
 
-`npm run test:real` runs the story once with a real model. `npm run check:live` looks at the published sites, including the sign-in pages of the AI providers, which can change without us.
+Without more, the script answers on your computer. With an Anthropic API key in `SITE_AI_KEY`, Claude does, and `npm run test:real` plays the whole story with it for less than a cent. `npm run check:live` looks at the published sites, including the sign-in pages of the AI providers, which can change without us.
 
 ## Folders
 
 | Folder | What is in it |
 |---|---|
-| `core/` | The rules: matching, claims, the desk's server, the demo script |
+| `core/` | The rules: matching, claims, the desk's server, the AI model's budget and its stand-in |
 | `kit/` | The page templates and the builders for Lostline and the desks |
 | `data/` | The invented items, and the script that makes them |
 | `tools/` | Local server, deploy, checks |

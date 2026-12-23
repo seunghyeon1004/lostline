@@ -16,7 +16,7 @@ import { cp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { checkFacts } from "./desk-facts.mjs";
 import { itemsFromCsv } from "./items-csv.mjs";
-import { finishSite, readJson, ROOT, router, runAsScript, startSite } from "./site.mjs";
+import { finishSite, NETWORK_MODEL, readJson, ROOT, router, runAsScript, startSite } from "./site.mjs";
 
 const TEMPLATE = path.join(ROOT, "kit/desk-template");
 // The website actions the desk's agent may call. The build adds a toolbox agent for each.
@@ -43,7 +43,7 @@ export function deskHocon(desk) {
         "sample_queries": ${JSON.stringify(sampleQueries(desk))}
     },
     "llm_config": {
-        "model_name": "alibaba/qwen3.8-flash"
+        "model_name": "${NETWORK_MODEL}"
     },
     "max_steps": 8,
     "cruse": {
@@ -97,7 +97,8 @@ You are the assistant of {site_name}, the lost-property desk of ${desk.operator}
 How to work:
 - Requests from another site's assistant may be short commands. "SEARCH category=C colours=A,B from=DATE to=DATE zones=PLACES" means call website_search_found with those values (leave out missing ones). "CLAIM item=REF" means call website_claim_item with that item_ref.
 - For plain questions, read website_get_desk_info first when you need today's date or the desk's facts.
-- Report every match with its label, item_ref, found day and zone. If there is no match, say so.
+- When an owner describes an item, search at once. Leave out what they did not say, such as the place.
+- Report every match with its label, item_ref, found day and zone, one per line, not in a table. If there is no match, say so.
 - When the owner says an item is theirs, call website_claim_item. The desk's form asks them to prove it. Afterwards, give the request_id, the pickup and what to bring, or the reason why nothing was booked.
 {cruse_rules}
 """,
@@ -161,7 +162,6 @@ export async function makeDesk({ desk, origins, items, outDir }) {
     out,
     template: TEMPLATE,
     theme: desk.theme,
-    lib: ["desk-core.js", "desk-api.js", "desk-store.js", "counter-list.js"],
     values: {
       name: desk.name, operator: desk.operator, city: desk.city, short: desk.short, theme: desk.theme, icon: desk.icon,
       zones_text: desk.zones.join(", "), hours: desk.hours.text, location: desk.location,
@@ -186,7 +186,6 @@ export async function makeDesk({ desk, origins, items, outDir }) {
     hocon: deskHocon(desk),
     manifest: deskManifest(desk, origin),
     openFiles: ["desk-info.json"],
-    hasStore: true,
   });
   return out;
 }

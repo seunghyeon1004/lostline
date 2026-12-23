@@ -22,7 +22,8 @@ export class ClaimForm {
    * :param container: The element to show it in.
    * :param options: {itemRef, callerHost, limitMs}. A window opened for another site has a
    *   callerHost and a time limit. The desk's own page has neither.
-   * :return: A promise of {ok: true, request_id, ...} or {ok: false, reason}.
+   * :return: A promise of {ok: true, ...receipt} or {ok: false, reason, problem}. The problem
+   *   is a code, if there is one for it, that another site can put into its own words.
    */
   static open(container, options) {
     return new Promise(resolve => new ClaimForm(container, options, resolve).start());
@@ -66,7 +67,7 @@ export class ClaimForm {
     this.show("Is this yours?", form, async () => {
       const result = await DeskClient.write("verify", { item_ref: this.itemRef, answer: answer.input.value });
       if (result.result === "verified") return this.arrangeReturn(result);
-      if (result.result === "locked") return this.stop("This item is locked", result.note);
+      if (result.result === "locked") return this.stop("This item is locked", result.note, "locked");
       answer.fail(result.note || result.reason);
     });
     if (problem) answer.fail(problem);
@@ -90,7 +91,7 @@ export class ClaimForm {
         result = await DeskClient.write("return", { item_ref: this.itemRef, claim_token: token, slot, contact });
       } catch (error) {
         // The desk may have booked it before the answer was lost, so nothing is sent again.
-        return this.stop("We do not know if this was booked", `The desk did not answer (${error.message}). Before you try again, call ${DESK.phone} and give the reference ${this.itemRef}.`);
+        return this.stop("We do not know if this was booked", `The desk did not answer (${error.message}). Before you try again, call ${DESK.phone} and give the reference ${this.itemRef}.`, "unsure");
       }
       if (result.ok) return this.showReceipt(result);
       if (result.field === "claim_token") return this.askQuestion(result.reason);
@@ -112,15 +113,14 @@ export class ClaimForm {
     box.append(el("p", "Your request number"), el("p", receipt.request_id, "code"), facts);
     this.title.textContent = again ? "You have already booked this return" : "Return booked";
     this.body.replaceChildren(box);
-    const { request_id, item_ref, label, pickup, desk, bring } = receipt;
-    this.finish({ ok: true, request_id, item_ref, label, pickup, desk, bring });
+    this.finish({ ok: true, ...receipt });
   }
 
   /** Say why the claim cannot go on, here and to the assistant that asked. */
-  stop(title, reason) {
+  stop(title, reason, problem) {
     this.title.textContent = title;
     this.body.replaceChildren(el("p", reason));
-    this.finish({ ok: false, reason });
+    this.finish({ ok: false, reason, problem });
   }
 
   /** Hand over the outcome. Only the first one counts. */
@@ -138,7 +138,7 @@ export class ClaimForm {
     cancel.addEventListener("click", () => {
       if (this.sending) return;
       this.box.remove();
-      this.finish({ ok: false, reason: "The desk's form was closed. Nothing was booked." });
+      this.finish({ ok: false, reason: "The desk's form was closed. Nothing was booked.", problem: "closed" });
     });
     const actions = el("div", "", "actions");
     actions.append(el("button", submitLabel), cancel);
@@ -176,7 +176,7 @@ export class ClaimForm {
     Object.assign(link, { href: page, target: "_blank", rel: "noopener" });
     link.addEventListener("click", () => {
       // The new tab must open before the caller closes this window.
-      setTimeout(() => this.ended || this.finish({ ok: false, reason: `The claim goes on in the desk's own page instead: ${page}` }), 500);
+      setTimeout(() => this.ended || this.finish({ ok: false, reason: `The claim goes on in the desk's own page instead: ${page}`, problem: "own_page" }), 500);
     });
     const text = el("span", "This window stays open for 3 minutes. Need longer? ");
     this.timeLimit = el("p", "", "note");
@@ -186,7 +186,7 @@ export class ClaimForm {
     setTimeout(() => { text.textContent = "This window closes in 45 seconds. Need longer? "; }, this.limitMs - WARNING_MS);
     setTimeout(() => {
       if (this.ended || this.sending) return;
-      this.stop("This window has run out of time", `Time ran out in the desk's window, so nothing was booked. There is no time limit on the desk's own page: ${page}`);
+      this.stop("This window has run out of time", `Time ran out in the desk's window, so nothing was booked. There is no time limit on the desk's own page: ${page}`, "time_over");
     }, this.limitMs);
   }
 }

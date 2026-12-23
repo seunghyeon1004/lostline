@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createDeskHandler, NEW_ITEM_MS } from "../../core/desk-api.js";
-import { DeskStore, KEEP_SECONDS, MemoryCache } from "../../core/desk-store.js";
+import { DeskStore, KEEP_SECONDS } from "../../core/desk-store.js";
+import { MemoryCache } from "../../core/shared-cache.js";
 
 const SECRET = "test-secret-not-real-1234";
 const CONTACT = { name: "Demo Person", phone: "+1 555 0100 999", email: "demo@example.com" };

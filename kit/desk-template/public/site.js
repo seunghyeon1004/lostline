@@ -9,7 +9,4 @@ const EXAMPLES = [
 ];
 
 document.querySelector("#examples").append(...EXAMPLES.map(text => messageButton(text, text)));
-await bootAssistant({
-  greeting: "I can search what this desk found and open the claim form for an item. Tell me what you lost, its colour and when.",
-  ready: "Ready. Your AI key stays in this browser.",
-});
+await bootAssistant("I can search what this desk found and open the claim form for an item. Tell me what you lost, its colour and when.");

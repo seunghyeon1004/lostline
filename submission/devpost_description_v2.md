@@ -1,6 +1,6 @@
 Lostline asks every lost-property desk on your route for your bag. It asks each one on that desk's own site, and only after you say yes. You claim the bag in the desk's own window.
 
-**Try it:** [lostline.vercel.app](https://lostline.vercel.app). Press "Ask the desks for the backpack". You need no key and no account: without a key, a small script stands in for the AI model. To talk to a real one, add a free key under "AI model settings".
+**Try it:** [lostline.vercel.app](https://lostline.vercel.app). Press "Ask the desks for the backpack". You need no key and no account. Claude Haiku 5.5 answers you, and we pay for it. When the day's budget is used up, a small script stands in for it, and the page says so.
 
 **Code, desk kit and security notes (MIT):** [github.com/seunghyeon1004/lostline](https://github.com/seunghyeon1004/lostline)
 
@@ -27,11 +27,13 @@ Port Calder, its four desks and their 160 items are invented.
 
 Five sites on five origins, each a complete agentic website with its own manifest, agent network and page. The runtime is Cognizant's, unchanged. Lostline's agent asks the desks' agents, and each desk's agent works only with its own server.
 
-**Code decides, the model talks.** Page code picks the desks on the route, the dates and the message to each desk. The desk's server does the matching, checks the answer, locks an item after three wrong ones and signs the claim. The model understands the visitor and explains the result. So a small free model is enough: on 23 December, `nvidia/nemotron-3.5-lightning:free` found the bag, claimed it and gave the right request number in 13 model requests.
+**Code decides, the model talks.** Page code picks the desks on the route, the dates and the message to each desk. The desk's server does the matching, checks the answer, locks an item after three wrong ones and signs the claim. The model understands the visitor and explains the result. So a small model is enough. Claude Haiku 5.5 plays the whole story, from the lost bag to the request number, in 13 requests for about 0.6 US cents. `nvidia/nemotron-3.5-lightning:free` did it too, on 23 December.
 
-**Agents that do not trust each other.** Lostline can send a desk one of two fixed messages, a search or a claim. Anything else a model writes is stopped before you even see a card. The desk's agent is not trusted either: apart from reading the desk's public facts, it can do only what your card says, with the values on your card. A search answer is cut down to five fields, each checked, before the model reads anything from it. Browser tests play a desk that gives orders to Lostline's agent, asks its server for something else, brings its own code or redirects to another site. [SECURITY.md](https://github.com/seunghyeon1004/lostline/blob/main/SECURITY.md) lists the attacks we tried, what stops each one, the test, and what we do not stop.
+**A model that visitors need not pay for.** A key of your own works, and then your messages go to your provider only. Without one, the site's server passes them to Claude within a daily budget that all five sites share. If the budget is gone or Claude fails, a script takes over in the middle of the conversation. It reads the same prompts and calls the same tools, so a claim that you have started still ends with a pickup time.
 
-**Checked from outside.** 51 unit tests and 29 browser scenarios, among them a visitor who reads a card for 100 seconds and a provider that fails halfway through a claim. In the story of the backpack they read every request that the browser sends. The proof, the name and the phone number go to one place: the server of the desk that holds the bag. The official `check_site.mjs` ends with PASS for all five sites.
+**Agents that do not trust each other.** Lostline's model can send a desk one thing, a claim with an item's reference. Page code writes the searches. Anything else the model writes is stopped before you even see a card. The desk's agent is not trusted either: apart from reading the desk's public facts, it can do only what your card says, with the values on your card. And Lostline's model never reads a desk's words. It gets a few fields of a match or a receipt, each checked, in sentences that Lostline writes. Browser tests play a desk that gives orders to Lostline's agent, asks its server for something else, sends a receipt that is not one, brings its own code or redirects to another site. [SECURITY.md](https://github.com/seunghyeon1004/lostline/blob/main/SECURITY.md) lists the attacks we tried, what stops each one, the test, and what we do not stop.
+
+**Checked from outside.** 59 unit tests and 33 browser scenarios, among them a visitor who reads a card for 100 seconds and a provider that fails halfway through a claim. In the story of the backpack they read every request that the browser sends. The proof, the name and the phone number go to one place: the server of the desk that holds the bag. The official `check_site.mjs` ends with PASS for all five sites.
 
 ## Design
 
@@ -59,4 +61,4 @@ No real desk has used it. The items are invented, the staff counter has no login
 
 ## Built with
 
-Plain JavaScript, HTML and CSS on the Cognizant agentic-web runtime (Apache 2.0), five Vercel projects, one small server function per desk, and Playwright and axe-core for the browser tests.
+Plain JavaScript, HTML and CSS on the Cognizant agentic-web runtime (Apache 2.0), five Vercel projects with a few small server functions, Claude Haiku 5.5 through Anthropic's TypeScript SDK, and Playwright and axe-core for the browser tests.

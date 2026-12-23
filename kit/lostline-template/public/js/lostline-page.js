@@ -7,7 +7,6 @@ import { el, fillSelect } from "./dom.js";
 import { DESKS } from "./lostline-config.js";
 import { describeReport, Memory, reportFromWords } from "./report.js";
 
-const REQUEST_ID = /^[A-Z]{3}-R-[A-Z0-9]{6}$/;
 // How long the desks' answers to a report stand in for asking the same thing again.
 const FRESH_MS = 10 * 60_000;
 
@@ -82,15 +81,19 @@ export class LostlinePage {
   /** What the assistant may read: today, the desks it can ask, and the report. */
   getState() {
     const today = daysAgo(0);
+    const { report, asked, checkedAt } = this.memory;
+    const cardFor = host => (host in asked ? (asked[host] ? "visitor_said_yes" : "visitor_said_no") : "not_shown");
     return {
       today,
       today_readable: readableDay(today),
       yesterday: daysAgo(1),
       city: "Port Calder (fictional demo city)",
-      desks: DESKS.map(({ name, tool, prefix, zones, hours, phone, page }) => ({ desk: name, tool, item_letters: prefix, places: zones, hours, phone, page })),
+      desks: DESKS.map(({ host, name, tool, prefix, zones, hours, phone, page }) => ({
+        desk: name, tool, item_letters: prefix, places: zones, hours, phone, page, card_for_this_report: cardFor(host),
+      })),
       categories: CATEGORIES,
-      report: this.memory.report,
-      desks_last_asked: this.memory.checkedAt,
+      report,
+      desks_last_answered: checkedAt,
     };
   }
 
@@ -134,12 +137,13 @@ export class LostlinePage {
   }
 
   /** A desk's window has closed: show the return if the owner booked one. */
-  showClaim(desk, { ok, request_id, item_ref, label, pickup }) {
-    if (!ok || !REQUEST_ID.test(request_id)) {
-      this.board.setStatus(desk.host, "none", "Nothing booked");
+  showClaim(desk, { booked, status }) {
+    if (!booked) {
+      this.board.setStatus(desk.host, "none", status);
       return;
     }
-    this.board.showBooked(desk, { request_id, item_ref, pickup });
+    const { request_id, label, pickup } = booked;
+    this.board.showBooked(desk, booked);
     const others = this.memory.returns.filter(entry => entry.request_id !== request_id);
     this.memory.save({ returns: [{ request_id, label, pickup, desk: desk.name }, ...others] });
     this.showReturns();

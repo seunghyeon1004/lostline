@@ -1,22 +1,29 @@
-// Sam's story with a real AI model, the way someone with their own key sees it: the
-// sites, plain sentences, and a model that may do anything.
+// Sam's story with a real AI model, which may do anything: the sites and plain sentences,
+// the way a visitor sees them.
 //
-// Usage: LOSTLINE_KEY_FILE=<file with OPENROUTER_API_KEY=...> node tests/e2e/run-real.mjs
-//        [--env local|prod] [--model nvidia/nemotron-3.5-lightning:free]
-// The key goes into the test browser's storage, as the page's settings put it there. It is
-// never printed. One run makes about 13 model requests, and OpenRouter's free models allow
-// 50 a day. It is a test of the model as much as of the sites, so it is not part of the
-// automatic tests.
+// Usage: node tests/e2e/run-real.mjs [--env local|prod]
+//          with the model that the site pays for. On this computer it needs SITE_AI_KEY,
+//          an Anthropic API key. One run costs about 0.6 US cents.
+//        LOSTLINE_KEY_FILE=<file with OPENROUTER_API_KEY=...> node tests/e2e/run-real.mjs
+//          [--env local|prod] [--model nvidia/nemotron-3.5-lightning:free]
+//          the way someone with their own key sees it. The key goes into the test browser's
+//          storage, as the page's settings put it there. It is never printed. One run makes
+//          about 13 requests, and OpenRouter's free models allow 50 a day.
+//
+// It is a test of the model as much as of the sites, so it is not part of the automatic
+// tests.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { MODEL } from "../../core/claude-chat.js";
 import { startAll } from "../../tools/dev-server.mjs";
 
 const option = (name, fallback) => (process.argv.includes(`--${name}`) ? process.argv[process.argv.indexOf(`--${name}`) + 1] : fallback);
-const model = option("model", "nvidia/nemotron-3.5-lightning:free");
 process.env.LOSTLINE_ENV = option("env", "local");
 const { CONTACT, claimIn, ENV, ORIGINS, SAM, saveKey, Visitor } = await import("./harness.mjs");
-const ROUTER = "https://openrouter.ai/api/v1";
-const key = /OPENROUTER_API_KEY\s*=\s*"?([^"\s]+)/.exec(await readFile(process.env.LOSTLINE_KEY_FILE, "utf8"))[1];
+const keyFile = process.env.LOSTLINE_KEY_FILE;
+const key = keyFile && /OPENROUTER_API_KEY\s*=\s*"?([^"\s]+)/.exec(await readFile(keyFile, "utf8"))[1];
+const model = key ? option("model", "nvidia/nemotron-3.5-lightning:free") : MODEL;
+const router = key ? "https://openrouter.ai/api/v1" : `${ORIGINS.lostline}/api/ai/v1`;
 
 const checks = [];
 const check = (name, ok, detail = "") => {
@@ -26,10 +33,13 @@ const check = (name, ok, detail = "") => {
 const cleanUp = [];
 const servers = ENV === "local" ? await startAll() : [];
 const started = Date.now();
+let scripted = 0;
 const visitor = await Visitor.arrive({ name: "real model", after: done => cleanUp.push(done) }, {
-  prepare: context => {
+  siteModel: true,
+  prepare: async context => {
     context.setDefaultTimeout(75_000);
-    return saveKey(context, { router: ROUTER, key, model });
+    context.on("response", response => { if (response.headers()["x-nsdeploy-llm-route"] === "mock") scripted += 1; });
+    if (key) await saveKey(context, { router, key, model });
   },
 });
 try {
@@ -54,9 +64,11 @@ try {
 } catch (error) {
   check("the story runs to its end", false, `${error.message.split("\n")[0]} The chat's last answer: ${await visitor.page.locator("#ns-msgs .ns-msg.bot").last().innerText().catch(() => "none")}`);
 }
-const modelRequests = visitor.requests.filter(({ url }) => url.startsWith(ROUTER) && url.endsWith("/chat/completions"));
-check("no model request holds the proof, a name or a phone number", !modelRequests.some(({ body }) => /whistle/i.test(body) || Object.values(CONTACT).some(value => body.includes(value))), `${modelRequests.length} model requests`);
-check("the key goes to its provider only", visitor.requests.every(({ url, body, headers }) => url.startsWith("https://openrouter.ai/") || !(url + body + JSON.stringify(headers)).includes(key)));
+const modelRequests = visitor.requests.filter(({ url }) => url === `${router}/chat/completions`);
+check("the AI model wrote every reply, not the script", modelRequests.length && !scripted, `${modelRequests.length} model requests`);
+check("no model request holds the proof, a name or a phone number", !modelRequests.some(({ body }) => /whistle/i.test(body) || Object.values(CONTACT).some(value => body.includes(value))));
+if (key) check("the key goes to its provider only", visitor.requests.every(({ url, body, headers }) => url.startsWith("https://openrouter.ai/") || !(url + body + JSON.stringify(headers)).includes(key)));
+else check("the browser needs no key", visitor.requests.every(({ headers }) => !headers.authorization));
 for (const done of cleanUp) await done();
 for (const server of servers) server.close();
 

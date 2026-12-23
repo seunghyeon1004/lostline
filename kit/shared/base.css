@@ -380,6 +380,8 @@ body #agent-app.ns-composed-app [data-ns-slot="chat"] {
 #agent-app .ns-msgs { padding: 14px; gap: 12px; min-height: 0; }
 #agent-app .ns-msgs > * { flex: none; min-width: 0; }
 #agent-app .ns-msgs .ns-msg { overflow-wrap: anywhere; line-height: 1.35; padding: 10px 13px; }
+/* A model may answer with a table. Its words stay whole, and a wide one scrolls. */
+#agent-app .ns-msgs .ns-msg table { display: block; overflow-x: auto; overflow-wrap: normal; }
 #agent-app .ns-msg.bot { max-width: 97%; border-left: 4px solid var(--brand); }
 #agent-app .ns-rich :is(ul, ol) { padding-left: 1.25em; }
 #agent-app .ns-rich > :not(:first-child) { margin-top: .4em; }

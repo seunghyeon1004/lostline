@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { answerChat, reply } from "../../core/demo-model.js";
+import { reply } from "../../core/demo-model.js";
 import { deskHocon } from "../../kit/make-desk.mjs";
 import { deskEntries, lostlineHocon } from "../../kit/make-lostline.mjs";
 
@@ -17,11 +17,11 @@ const METRO = instructions(deskHocon(config.desks[1]), "Calder Metro Lost Proper
 function next(system, ...messages) {
   return reply({ messages: [{ role: "system", content: system }, ...messages.flatMap(message => (Array.isArray(message)
     ? [{ role: message[0], content: message[1] }]
-    : [{ role: "assistant", tool_calls: [{ function: { name: message.ran } }] }, { role: "tool", content: JSON.stringify(message.gave) }]))] });
+    : [{ role: "assistant", tool_calls: [{ id: "call_1", function: { name: message.ran } }, { id: "call_2", function: { name: "another" } }] }, { role: "tool", tool_call_id: "call_1", content: JSON.stringify(message.gave) }, { role: "tool", tool_call_id: "call_2", content: "{}" }]))] });
 }
 const found = { ok: true, new_items: ["MET-E82M"], answers: [
   { desk: "Calder Metro", status: "answered", matches: [{ item_ref: "MET-E82M", label: "Blue backpack", found_day: "Thu, Dec 10, 2026", zone: "Line 2 trains" }] },
-  { desk: "Blue Cab", status: "declined" },
+  { desk: "Blue Cab", status: "visitor_said_no" },
 ] };
 
 test("a description becomes one search, with the visitor's words unchanged", () => {
@@ -38,6 +38,7 @@ test("a claim goes to the desk the reference belongs to, and says nothing else",
   assert.equal(next(LOSTLINE, listed, ["user", "The Calder Metro one is mine"]).toolCalls[0].name, "calder_metro_desk");
   assert.match(next(LOSTLINE, listed, ["user", "Yes, that one is mine"]).content, /^Which one\?/);
   assert.equal(next(LOSTLINE, ["user", "Claim XXX-E82M"]).toolCalls, undefined, "no desk has that prefix");
+  assert.match(next(LOSTLINE, ["user", "hello"]).content, /I am a scripted demo, not an AI model/);
 });
 
 test("only new items are called new", () => {
@@ -55,18 +56,4 @@ test("a desk's agent turns the two commands into its own actions", () => {
   const outcome = gave => next(METRO, ["user", "CLAIM item=MET-E82M"], { ran: "website_claim_item", gave }).content;
   assert.match(outcome({ status: "succeeded", result: { ok: true, request_id: "MET-R-ABC234", pickup: "Mon, 09:00", bring: "Bring photo ID." } }), /MET-R-ABC234/);
   assert.match(outcome({ status: "unknown", error: "timeout" }), /I do not know whether the return was booked/);
-});
-
-test("the endpoint streams the OpenAI format and refuses other sites and bad bodies", async () => {
-  const ask = (body, headers = {}) => answerChat(new Request("https://lostline.example/api/demo/v1/chat/completions", { method: "POST", headers, body }));
-  const good = JSON.stringify({ model: "m1", messages: [{ role: "system", content: LOSTLINE }, { role: "user", content: "hello" }] });
-  const text = await (await ask(good)).text();
-  const chunks = text.split("\n\n").filter(Boolean).map(line => line.replace(/^data: /, ""));
-  assert.equal(chunks.pop(), "[DONE]");
-  assert.match(JSON.parse(chunks[0]).choices[0].delta.content, /I am a scripted demo, not an AI model/);
-  assert.equal(JSON.parse(chunks.at(-1)).choices[0].finish_reason, "stop");
-  assert.equal((await ask(good, { "sec-fetch-site": "cross-site" })).status, 403);
-  assert.equal((await ask("{")).status, 400);
-  assert.equal((await ask("{}")).status, 400);
-  assert.equal((await ask("x".repeat(400_001))).status, 413);
 });

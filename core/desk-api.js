@@ -14,13 +14,13 @@
 // The API is same-origin only: it sends no CORS header, needs a JSON body for anything that
 // writes (so a cross-site form cannot post to it) and refuses browsers' cross-site requests.
 // Partner sites reach it only through this desk's own bridge, which runs on this origin.
-import { createHash } from "node:crypto";
 import {
   attemptKey, AttemptLimiter, claimQuestion, handInItem, LOCK_MS, publicView, requestReturn, searchFound,
   verifyOwnership,
 } from "./desk-core.js";
 import { COUNTER_QUESTIONS } from "./counter-list.js";
 import { DeskStore } from "./desk-store.js";
+import { isFromAnotherSite, visitorKey } from "./requests.js";
 import { isoDay, readableDay } from "./catalog.js";
 
 const MAX_BODY = 4096;
@@ -43,7 +43,7 @@ class DeskApi {
   static WRITES = ["verify", "return", "hand_in"];
 
   async handle(request) {
-    if (request.headers.get("sec-fetch-site") === "cross-site") {
+    if (isFromAnotherSite(request)) {
       return json(403, { ok: false, reason: "This desk's API only answers its own pages." });
     }
     if (request.method === "GET") {
@@ -73,7 +73,7 @@ class DeskApi {
 
   async read(params, request) {
     const now = this.clock();
-    const visitor = visitorKey(request);
+    const visitor = visitorKey(request, this.getSecret());
     switch (params.get("op")) {
       case "search": {
         const query = {
@@ -103,11 +103,11 @@ class DeskApi {
 
   async write({ op, ...args }, request) {
     const now = this.clock();
-    const visitor = visitorKey(request);
     const secret = this.getSecret();
     if (!secret || secret.length < 16) {
       return json(503, { ok: false, reason: "This desk is not configured yet (no server secret)." });
     }
+    const visitor = visitorKey(request, secret);
     switch (op) {
       case "verify":
         return json(200, await this.store.inTurn(attemptKey(args.item_ref, visitor), () => this.verify(args, visitor, secret, now)));
@@ -216,19 +216,6 @@ export function publicDeskInfo(desk, now) {
     courier: desk.courier || "No courier: pickup at the counter only.",
     bring: "Photo ID that matches the name on the return request.",
   };
-}
-
-/**
- * A key for one visitor: a hash of their address, so the desk never keeps the address.
- *
- * :param request: The request.
- * :return: A short hash.
- */
-function visitorKey(request) {
-  const address = request.headers.get("x-real-ip")
-    || String(request.headers.get("x-forwarded-for") || "").split(",")[0].trim()
-    || "local";
-  return createHash("sha256").update(`lostline|${address}`).digest("hex").slice(0, 16);
 }
 
 function json(status, body, headers = {}) {

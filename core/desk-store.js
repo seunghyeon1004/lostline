@@ -6,41 +6,11 @@
 // and then writes goes through inTurn, one after the other. Two copies that write in the
 // same instant can still lose one write, because the cache has no atomic writes. A real desk
 // connects its own database here, behind the same methods.
+import { MemoryCache } from "./shared-cache.js";
+
 export const KEEP_SECONDS = 2 * 60 * 60;
 export const MAX_HANDED_IN = 24;
 const MAX_BOOKINGS = 60;
-
-/** A cache with the Runtime Cache's get and set, in this process's memory. */
-export class MemoryCache {
-  constructor(clock = () => Date.now()) {
-    this.clock = clock;
-    this.entries = new Map();
-  }
-
-  async get(key) {
-    const entry = this.entries.get(key);
-    if (!entry || entry.until <= this.clock()) return null;
-    return structuredClone(entry.value);
-  }
-
-  async set(key, value, { ttl }) {
-    this.entries.set(key, { value: structuredClone(value), until: this.clock() + ttl * 1000 });
-  }
-}
-
-/**
- * The cache every copy of a desk's function shares, or this process's memory elsewhere.
- *
- * :param namespace: The desk's id, so desks never read each other's records.
- * :return: A promise of an object with get and set.
- */
-export async function sharedCache(namespace) {
-  if (process.env.VERCEL) {
-    const { getCache } = await import("@vercel/functions");
-    return getCache({ namespace });
-  }
-  return new MemoryCache();
-}
 
 export class DeskStore {
   constructor(cache = new MemoryCache()) {

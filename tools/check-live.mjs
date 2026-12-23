@@ -3,7 +3,7 @@
 // It looks for what our own tests cannot see, because it changes outside this repo:
 //   1. every origin answers, with a manifest and a network file other sites may read;
 //   2. each desk's server answers a search;
-//   3. a visitor without a key gets an answer from the example button;
+//   3. a visitor without a key gets an answer from the AI model that the site pays for;
 //   4. the "Connect with ..." buttons still reach a sign-in page that works. (Otari moved
 //      its sign-in on 20 December 2026 and every copy of the runtime made before that
 //      sent visitors to an error page.)
@@ -14,7 +14,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { NOBODY_ASKED } from "../core/demo-model.js";
 import { hostedHere } from "../kit/site.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,11 +69,14 @@ async function checkWithoutKey(browser, origin) {
   const page = await (await browser.newContext()).newPage();
   page.setDefaultTimeout(20000);
   await page.goto(`${origin}/`);
+  const said = page.locator("#ns-msgs .ns-msg.bot").last();
+  const greeting = await said.innerText();
   await page.click('#examples button:first-child[aria-disabled="false"]');
   for (const _card of ["airport", "metro", "stadium"]) await page.click(".ns-consent [data-d=decline]");
   await page.waitForSelector('.ns-inputbar[data-turn-active="false"]');
-  const answer = await page.locator("#ns-msgs .ns-msg.bot").last().innerText();
-  note("a visitor without a key gets an answer", answer.includes(NOBODY_ASKED), answer.split("\n")[0].slice(0, 120));
+  const [answer, contacted, who] = await Promise.all([said, page.locator("#count-contacted"), page.locator("#assistant-status")].map(element => element.innerText()));
+  note("a visitor without a key gets an answer, and after three times no nobody was asked", answer !== greeting && contacted === "0", answer.split("\n")[0].slice(0, 120));
+  note("the AI model that the site pays for wrote it", who.includes("An AI model answers here"), who.slice(0, 60));
 }
 
 // Press each sign-in button and see where it leads. Nothing is signed in: the check stops

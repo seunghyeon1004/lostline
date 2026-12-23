@@ -1,19 +1,13 @@
-// Lostline's scripted demo model: it lets a visitor try the whole site before adding a key.
+// Lostline's scripted demo model. It answers when the AI model that the site pays for
+// cannot, so that a visitor can always try the whole site: see site-model.js.
 //
-// It is not an AI model, and both the page and the runtime's badge say so. It reads the same
-// prompts, tools and tool results that a model would get and answers by fixed rules, so
-// everything around it is real: the agents, the consent cards, and each desk's bridge,
-// window and server. It keeps and logs nothing.
-//
-// It speaks the OpenAI chat format at <site>/api/demo/v1. There is no CORS header, so only
-// this site's own pages can use it.
+// It is not an AI model, and the page says so. It reads the same prompts, tools and tool
+// results that a model would get and answers by fixed rules, so everything around it is
+// real: the agents, the consent cards, and each desk's bridge, window and server.
 import { CATEGORIES } from "./catalog.js";
 import { categoryFromWords, coloursFromWords, daysFromWords } from "./words.js";
 
 export const DEMO_MODEL = "lostline-scripted-demo";
-/** How the script opens its answer after a no to every desk. tools/check-live.mjs looks for it. */
-export const NOBODY_ASKED = "You said no to every desk, so nobody was asked.";
-const MAX_BODY = 400_000;
 const ITEM = /\b[A-Z]{3}-[A-Z2-9]{4}\b/g;
 const IN_THE_WINDOW = "The desk asks you a question only the owner can answer, in its own window.";
 
@@ -27,17 +21,18 @@ const call = (name, args = {}) => ({ toolCalls: [{ name, arguments: args }] });
  * :return: {content} or {toolCalls: [{name, arguments}]}.
  */
 export function reply(body) {
-  const messages = body.messages || [];
+  const { messages } = body;
   const system = textOf(messages.find(message => message.role === "system")?.content);
   const last = messages.findLastIndex(message => message.role === "user");
   const after = messages.slice(last + 1);
+  // Claude may have called several tools at once before the script took over.
+  const [called] = after.findLast(message => message.tool_calls?.length)?.tool_calls || [];
   const turn = {
     system,
     request: textOf(messages[last]?.content).trim(),
     said: textOf(messages.slice(0, Math.max(0, last)).findLast(message => message.role === "assistant")?.content),
-    tools: (body.tools || []).map(tool => tool.function.name),
-    ran: after.findLast(message => message.tool_calls?.length)?.tool_calls[0].function.name || null,
-    result: readResult(textOf(after.findLast(message => message.role === "tool")?.content)),
+    ran: called?.function.name || null,
+    result: readResult(textOf(after.find(message => called && message.tool_call_id === called.id)?.content)),
   };
   if (/You are the assistant on Lostline/.test(system)) return new CallerScript(turn).next();
   if (/lost-property desk of/.test(system)) return new DeskScript(turn).next();
@@ -129,8 +124,8 @@ class CallerScript {
   matches(again) {
     const { value, text } = this.result;
     if (!value?.ok) return say(value?.reason || text || "That did not work. Please try again.");
-    if (value.answers.every(({ status }) => status === "declined")) {
-      return say(`${NOBODY_ASKED} If you change your mind, press "Check again".`);
+    if (value.answers.every(({ status }) => status === "visitor_said_no")) {
+      return say('You said no to every desk, so nobody was asked. If you change your mind, press "Check again".');
     }
     const fresh = new Set(value.new_items || []);
     const lines = [];
@@ -140,7 +135,7 @@ class CallerScript {
       }
     }
     const missing = value.answers.filter(entry => entry.status !== "answered")
-      .map(entry => entry.status === "declined" ? `You declined ${entry.desk}, so nothing was sent there.` : `${entry.desk} could not answer.`);
+      .map(entry => entry.status === "visitor_said_no" ? `You declined ${entry.desk}, so nothing was sent there.` : `${entry.desk} could not answer.`);
     const parts = [];
     if (lines.length) {
       parts.push(again ? "New since you last looked:" : "These fit your description:", lines.join("\n"));
@@ -221,37 +216,4 @@ class DeskScript {
     if (DeskScript.ABROAD.test(this.words)) return say(`No, not abroad. ${desk.courier?.replace(/\.$/, "")}. Someone else can also collect it for you: call ${desk.phone}.`);
     return say(`We are open ${desk.hours}. You find us at ${desk.location}. Phone ${desk.phone}. Bring photo ID.`);
   }
-}
-
-/** Turn a reply into an OpenAI-style server-sent-events body. */
-export function toSse(answer, model = DEMO_MODEL) {
-  const chunk = (delta, finish_reason = null) => ({ id: "chatcmpl-demo", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, delta, finish_reason }] });
-  const chunks = answer.toolCalls
-    ? [
-      chunk({ role: "assistant", tool_calls: answer.toolCalls.map((tool, index) => ({ index, id: `call_${crypto.randomUUID().slice(0, 8)}`, type: "function", function: { name: tool.name, arguments: JSON.stringify(tool.arguments) } })) }),
-      chunk({}, "tool_calls"),
-    ]
-    : [chunk({ role: "assistant", content: answer.content }), chunk({}, "stop")];
-  return `${chunks.map(entry => `data: ${JSON.stringify(entry)}\n\n`).join("")}data: [DONE]\n\n`;
-}
-
-/** Answer GET <base>/models. */
-export function listModels() {
-  return Response.json({ object: "list", data: [{ id: DEMO_MODEL, object: "model", owned_by: "lostline" }] });
-}
-
-/** Answer POST <base>/chat/completions. */
-export async function answerChat(request) {
-  const refuse = (status, message) => Response.json({ error: { message, code: status } }, { status });
-  if (request.headers.get("sec-fetch-site") === "cross-site") return refuse(403, "This demo model only answers this site's own pages.");
-  const text = await request.text();
-  if (text.length > MAX_BODY) return refuse(413, "This conversation is too long for the demo model. Start a new chat.");
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    return refuse(400, "The body is not valid JSON.");
-  }
-  if (!Array.isArray(body?.messages)) return refuse(400, "Send messages as a list.");
-  return new Response(toSse(reply(body), body.model), { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" } });
 }

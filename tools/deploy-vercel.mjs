@@ -1,12 +1,14 @@
 // Deploys the five sites as five Vercel projects (five origins), in two passes:
-//   1. build with kit/origins.json "prod", create/link each project, set each desk's
-//      DESK_SECRET (random, never printed), deploy to production;
+//   1. build with kit/origins.json "prod", create/link each project, set the secrets that
+//      it does not have yet (never printed), deploy to production;
 //   2. read each project's real production host, write it to kit/origins.json if it
 //      differs, rebuild and deploy again so every manifest names the real origins.
 // Then it checks each desk with check_partner.mjs from Lostline's origin.
 //
 // Needs: `npx vercel login` done on this machine. Usage: node tools/deploy-vercel.mjs
-// DESK_SECRET is set once per desk project and kept on later deploys.
+// Each desk gets a random DESK_SECRET, kept on later deploys, so that live claims stay valid.
+// SITE_AI_KEY in the environment, an Anthropic API key, lets Claude answer the visitors who
+// bring no key of their own, at the key owner's cost. Without it the scripted demo answers.
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -47,11 +49,11 @@ async function deployAll({ setSecrets }) {
   // The five projects do not depend on each other, so they deploy at the same time.
   await Promise.all(sites.map(async site => {
     await vercel(["link", "--yes", "--project", site.project], { cwd: site.dir });
-    if (setSecrets && site.desk) {
-      // Set DESK_SECRET only when the project has none, so a redeploy keeps live tokens valid.
-      const { stdout: envList } = await vercel(["env", "ls"], { cwd: site.dir });
-      if (!/\bDESK_SECRET\b/.test(envList)) {
-        await vercel(["env", "add", "DESK_SECRET", "production"], { cwd: site.dir, input: randomBytes(32).toString("base64url") });
+    if (setSecrets) {
+      const { stdout: known } = await vercel(["env", "ls"], { cwd: site.dir });
+      const secrets = { DESK_SECRET: site.desk && randomBytes(32).toString("base64url"), SITE_AI_KEY: process.env.SITE_AI_KEY };
+      for (const [name, input] of Object.entries(secrets)) {
+        if (input && !new RegExp(`\\b${name}\\b`).test(known)) await vercel(["env", "add", name, "--environment", "production", "--sensitive"], { cwd: site.dir, input });
       }
     }
     const { stdout, stderr } = await vercel(["deploy", "--prod", "--yes"], { cwd: site.dir });

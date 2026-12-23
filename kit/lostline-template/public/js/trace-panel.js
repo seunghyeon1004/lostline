@@ -11,7 +11,8 @@ const ACTIONS = {
 };
 
 export class TracePanel {
-  constructor(trace) {
+  constructor({ engine, trace }) {
+    this.engine = engine;
     this.list = document.querySelector("#trace-list");
     this.contacted = new Set();
     this.declined = new Set();
@@ -45,19 +46,25 @@ export class TracePanel {
     this.add("action", host, ACTIONS[name](args));
   }
 
+  /** Where a message went for its reply. When Claude read it and gave none, the script's says so. */
+  modelRoute({ routerHost, mock, respModel }) {
+    if (!this.engine.publisherFundedLLM) return `${routerHost}, with your AI key`;
+    return mock && !respModel.includes(", after ") ? "this site's script" : "this site, then Anthropic";
+  }
+
   onTrace(event) {
     const { kind, phase, origin, peerOrigin } = event;
     if (kind === "remote_call" && phase === "start") {
       this.contacted.add(peerOrigin);
       const extra = Object.keys(event.requestPayload?.sly_data || {});
       this.add("sent", peerOrigin, `Sent only: "${event.requestPayload?.user_message?.text}". Private data with it: ${extra.join(", ") || "none"}.`);
-    } else if (kind === "model_call" && phase === "start") {
-      document.querySelector("#router-host").textContent = event.routerHost;
-      const route = `${origin} ${event.routerHost}`;
-      if (this.modelRoutes.has(route)) return;
-      this.modelRoutes.add(route);
+    } else if (kind === "model_call" && phase === "end") {
+      const route = this.modelRoute(event);
+      document.querySelector("#model-route").textContent = route;
+      if (this.modelRoutes.has(origin + route)) return;
+      this.modelRoutes.add(origin + route);
       if (DESKS.some(desk => desk.host === origin)) {
-        this.add("model", origin, `The desk's agent runs in your browser and asks ${event.routerHost}. The desk's server never sees your AI key.`);
+        this.add("model", origin, `The desk's agent runs in your browser. Its model calls go to ${route}, and never to the desk.`);
       }
     }
   }

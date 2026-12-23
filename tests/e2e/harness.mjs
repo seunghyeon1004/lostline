@@ -2,7 +2,9 @@
 // take. Every scenario runs against the real sites, their real servers and the real runtime.
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import { reply, toSse } from "../../core/demo-model.js";
+import { MODEL } from "../../core/claude-chat.js";
+import { DEMO_MODEL, reply } from "../../core/demo-model.js";
+import { toSse } from "../../core/site-model.js";
 
 export const ENV = process.env.LOSTLINE_ENV || "local";
 export const ORIGINS = JSON.parse(await readFile(new URL("../../kit/origins.json", import.meta.url), "utf8"))[ENV];
@@ -17,9 +19,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isM
 export class Visitor {
   /**
    * :param t: The node:test context, which closes the browser at the end.
-   * :param options: {name, phone, prepare}. prepare(context) runs before the page opens.
+   * :param options: {name, phone, siteModel, prepare}. siteModel lets the sites ask the
+   *   model they pay for. prepare(context) runs before the page opens.
    */
-  static async arrive(t, { name = t.name, phone = false, prepare } = {}) {
+  static async arrive(t, { name = t.name, phone = false, siteModel = false, prepare } = {}) {
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const context = await browser.newContext({ ...(phone ? PHONE : COMPUTER), userAgent: `Lostline test, ${name}` });
@@ -31,6 +34,9 @@ export class Visitor {
       page.on("console", message => message.type() === "error" && visitor.errors.push(message.text()));
     });
     context.on("request", request => visitor.requests.push({ url: request.url(), method: request.method(), body: request.postData() || "", headers: request.headers() }));
+    // On this computer the sites have no key, so their own script answers. On the live sites
+    // the model costs money and never says the same twice.
+    if (ENV !== "local" && !siteModel) await answerWithScript(context);
     await prepare?.(context);
     visitor.page = await context.newPage();
     return visitor;
@@ -85,6 +91,22 @@ export class Visitor {
   text(selector) {
     return this.page.locator(selector).innerText();
   }
+}
+
+/**
+ * Answer the calls to a site's own model in the browser, by the script's rules.
+ *
+ * :param decide: decide(body, system) may return another reply.
+ * :param writer: writer() gives the name of the model that the site says has answered.
+ */
+export async function answerWithScript(context, decide = () => null, writer = () => DEMO_MODEL) {
+  const scripted = () => writer() !== MODEL;
+  await context.route("**/api/ai/v1/models", route => route.fulfill({ json: { data: [{ id: writer(), scripted: scripted() }] } }));
+  await context.route("**/api/ai/v1/chat/completions", route => {
+    const body = route.request().postDataJSON();
+    const headers = { "content-type": "text/event-stream", ...(scripted() && { "x-nsdeploy-llm-route": "mock" }) };
+    return route.fulfill({ headers, body: toSse(decide(body, body.messages[0].content) || reply(body), writer()) });
+  });
 }
 
 const ROUTER = "https://llm.e2e.invalid/v1";

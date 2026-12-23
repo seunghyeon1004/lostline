@@ -27,13 +27,11 @@ document.querySelector("#examples").append(...EXAMPLES.map(([label, message], in
 const status = document.querySelector("#assistant-status");
 let quiet = "";
 installModelRetry(window, text => { status.textContent = text || quiet; });
-const assistant = await bootAssistant({
-  greeting: "Tell me what you lost, its colour, when, and how you travelled. I ask each desk on your route after you agree, one card at a time.",
-  ready: "Ready. Your AI key stays in this browser.",
-});
+const runs = await bootAssistant(
+  "Tell me what you lost, its colour, when, and how you travelled. I ask each desk on your route after you agree, one card at a time.",
+  assistant => {
+    LostlinePage.page.calls = new DeskCalls(assistant, LostlinePage.page, new TracePanel(assistant));
+  },
+);
 quiet = status.textContent;
-if (assistant) {
-  const panel = new TracePanel(assistant.trace);
-  LostlinePage.page.calls = new DeskCalls(assistant, LostlinePage.page, panel);
-  offerRetry();
-}
+if (runs) offerRetry();

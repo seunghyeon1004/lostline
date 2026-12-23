@@ -43,6 +43,10 @@ for (const env of ["local", "prod"]) {
     const manifest = JSON.parse(await readFile(path.join(lostline, "public/agent-manifest.json"), "utf8"));
     assert.deepEqual(manifest.allowed_peers, config.desks.map(desk => origins[env][desk.id]));
     assert.equal(manifest.peer_policy.mode, "closed");
+    // Without a key the site's own model answers: for Lostline's agent and the four desks'.
+    assert.deepEqual([manifest.llm_router.base_url, manifest.llm_router.publisher_funded], [`${origins[env].lostline}/api/ai/v1`, true]);
+    const agents = JSON.parse((await readFile(path.join(lostline, "lib/this-site.js"), "utf8")).match(/agents: (\[[^]*\]),/)[1]);
+    assert.deepEqual(agents.map(text => text.match(/ (on|desk of) (.+?)( in |\. )/)[2]), ["Lostline", ...config.desks.map(desk => desk.operator)]);
   }));
 }
 
