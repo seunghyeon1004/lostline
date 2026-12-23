@@ -68,6 +68,9 @@ async function deployAll({ setSecrets }) {
 }
 
 await build();
+// npx installs or updates the CLI on first use. Do that once, before five of them start.
+const { stdout: cli } = await vercel(["--version"]);
+console.log(`vercel ${cli.trim().split("\n").at(-1)}`);
 const first = await deployAll({ setSecrets: true });
 const originsPath = path.join(ROOT, "kit/origins.json");
 const origins = JSON.parse(await readFile(originsPath, "utf8"));
