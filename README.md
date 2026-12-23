@@ -6,6 +6,8 @@ You lost a bag somewhere between the airport and the stadium. It could be at fou
 
 With Lostline you describe it once. Its assistant asks each desk on your route, on that desk's own site, and only after you say yes to that desk. A desk answers with a coarse match, such as "blue backpack, found Tuesday, Line 2 trains". You prove it is yours in the desk's own window and pick a pickup time there. Lostline learns the request number and the pickup, and nothing else.
 
+On the page the desks are stops on a line. A stop stays an empty ring until you say yes to that desk, so you see at a glance who knows about your loss.
+
 Port Calder, its four desks and all their items are invented.
 
 ## Try it
@@ -63,4 +65,4 @@ npm run test:e2e        # visitors in a real browser, against all five sites (st
 
 ## Licence
 
-MIT. `vendor/agentify/` comes from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) under the Apache License 2.0.
+MIT. `vendor/agentify/` comes from [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) under the Apache License 2.0. The sign lettering is [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, under the SIL Open Font License (`kit/shared/fonts/`).

@@ -312,7 +312,7 @@ body:has(.claim-window) .brand { font-size: 1.25rem; gap: 8px; }
 .claim-form legend { color: var(--brand); }
 .claim-form .choice-row label { font-size: .875rem; line-height: 1.25; }
 .claim-form fieldset .field { margin-top: 0; gap: 2px; }
-.claim-form fieldset + fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 14px; }
+.claim-form fieldset + fieldset { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px 14px; }
 .claim-form .actions { margin-top: 14px; }
 .claim-form .actions button:first-child { flex: 1; }
 .receipt { padding: 18px; margin-top: 16px; background: var(--success); border-top: 4px solid var(--ok); }
@@ -414,8 +414,10 @@ body #agent-app.ns-composed-app [data-ns-slot="chat"] {
   border-left: 5px solid var(--ink);
 }
 #agent-app .ns-consent-title { font-size: 1rem; line-height: 1.28; }
+/* The runtime starts these two texts with an emoji and a space. */
 #agent-app .ns-consent:not(.ns-action-window) .ns-consent-title::first-letter,
 #ns-devtoggle::first-letter { font-size: 0; }
+#agent-app .ns-consent:not(.ns-action-window) .ns-consent-title { text-indent: -.28em; }
 #agent-app .ns-consent-sub { font: .8125rem/1.35 var(--mono); margin: 5px 0; }
 #agent-app .ns-consent-req { color: var(--ink); font: .875rem/1.35 var(--sans); margin-bottom: 12px; }
 #agent-app .ns-consent-actions button {

@@ -31,9 +31,9 @@ Five sites on five origins, each a complete agentic website with its own manifes
 
 ## Design
 
-The page is a route map. Each desk is a stop in its operator's colour, and the line shows who was asked, who you declined, who has something and where your pickup is booked. The chat and the map sit side by side, so the answer and its source are in view together.
+The page is a route map. Each desk is a stop with its operator's sign and colour, and a stop stays an empty ring until you say yes to that desk. One look tells you who knows about your loss and who does not. The chat and the map sit side by side, so an answer and its source are in view together.
 
-The step you cannot undo looks different on purpose. It leaves the chat and opens the desk's own window, under the desk's name and address. Everything also works with a keyboard and on a phone.
+The step you cannot undo looks different on purpose. It leaves the chat and opens the desk's own window, with the same sign and the desk's own address. Everything also works with a keyboard and on a phone. An automatic check of 30 states against WCAG 2.2 AA (axe) finds nothing to fix.
 
 ## Potential Impact
 

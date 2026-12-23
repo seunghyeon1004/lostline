@@ -175,7 +175,6 @@
 .desk:has([data-state="asking"]) .stop { outline: 5px solid var(--signal); }
 .status[data-state="asking"] { background: var(--signal); color: var(--ink); padding: 3px 7px; }
 .status[data-state="declined"], .status[data-state="error"] { color: var(--bad); }
-.status[data-state="error"] { border-bottom: 3px double; }
 .status:is([data-state="none"], [data-state="contacted"]) { color: var(--ink); }
 .status[data-state="found"], .status[data-state="booked"] { color: var(--ok); }
 .status[data-state="booked"], .new { background: var(--ok); color: var(--paper); padding: 2px 6px; }
