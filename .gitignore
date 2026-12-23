@@ -5,4 +5,3 @@ build/
 .env.*
 *.log
 test-results/
-video-kit/raw/
