@@ -14,6 +14,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { NOBODY_ASKED } from "../core/demo-model.js";
 import { hostedHere } from "../kit/site.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -73,7 +74,7 @@ async function checkWithoutKey(browser, origin) {
   for (const _card of ["airport", "metro", "stadium"]) await page.click(".ns-consent [data-d=decline]");
   await page.waitForSelector('.ns-inputbar[data-turn-active="false"]');
   const answer = await page.locator("#ns-msgs .ns-msg.bot").last().innerText();
-  note("a visitor without a key gets an answer", /declined/i.test(answer), answer.split("\n")[0].slice(0, 120));
+  note("a visitor without a key gets an answer", answer.includes(NOBODY_ASKED), answer.split("\n")[0].slice(0, 120));
 }
 
 // Press each sign-in button and see where it leads. Nothing is signed in: the check stops

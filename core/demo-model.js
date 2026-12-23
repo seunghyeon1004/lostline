@@ -11,6 +11,8 @@ import { CATEGORIES } from "./catalog.js";
 import { categoryFromWords, coloursFromWords, daysFromWords } from "./words.js";
 
 export const DEMO_MODEL = "lostline-scripted-demo";
+/** How the script opens its answer after a no to every desk. tools/check-live.mjs looks for it. */
+export const NOBODY_ASKED = "You said no to every desk, so nobody was asked.";
 const MAX_BODY = 400_000;
 const ITEM = /\b[A-Z]{3}-[A-Z2-9]{4}\b/g;
 const IN_THE_WINDOW = "The desk asks you a question only the owner can answer, in its own window.";
@@ -128,7 +130,7 @@ class CallerScript {
     const { value, text } = this.result;
     if (!value?.ok) return say(value?.reason || text || "That did not work. Please try again.");
     if (value.answers.every(({ status }) => status === "declined")) {
-      return say("You said no to every desk, so nobody was asked. If you change your mind, press \"Check again\".");
+      return say(`${NOBODY_ASKED} If you change your mind, press "Check again".`);
     }
     const fresh = new Set(value.new_items || []);
     const lines = [];
