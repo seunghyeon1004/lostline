@@ -16,6 +16,7 @@ const RULES = {
   name: [text, "the desk's name"],
   short: [value => text(value) && value.length <= 20, "a short name, such as Ferry"],
   operator: [text, "who runs the desk"],
+  city: [text, "the town or city, such as Porto"],
   zones: [value => list(value, 12, text), "up to 12 places where things are found"],
   hours: [value => list(value?.days, 7, day => Number.isInteger(day) && day >= 0 && day <= 6) && TIME.test(value.open) && TIME.test(value.close) && text(value.text), '{"days": [1,2,3,4,5], "open": "09:00", "close": "17:00", "text": "Monday to Friday, 09:00 to 17:00"}, with 0 for Sunday'],
   holding_days: [value => Number.isInteger(value) && value >= 1 && value <= 365, "how many days the desk keeps an item"],

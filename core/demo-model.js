@@ -208,7 +208,7 @@ class DeskScript {
 
   info() {
     const desk = this.result.value || {};
-    if (DeskScript.ABROAD.test(this.words)) return say(`No. This desk cannot send items outside Port Calder. ${desk.courier} Someone can also collect it for you: call ${desk.phone}.`);
+    if (DeskScript.ABROAD.test(this.words)) return say(`No, not abroad. ${desk.courier?.replace(/\.$/, "")}. Someone else can also collect it for you: call ${desk.phone}.`);
     return say(`We are open ${desk.hours}. You find us at ${desk.location}. Phone ${desk.phone}. Bring photo ID.`);
   }
 }

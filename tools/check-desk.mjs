@@ -99,7 +99,7 @@ class DeskCheck {
 
       if (!shown.length) return console.log("SKIP No item to claim: the desk has none from the last 30 days");
       await say(`Claim ${shown[0].item_ref}`);
-      await answered();
+      await page.waitForSelector('.ns-action-window, .ns-inputbar[data-turn-active="false"]');
       this.say(!await page.locator(".ns-action-window").count(), "It opens no claim window for a caller it does not trust");
     } finally {
       await browser.close();
@@ -111,6 +111,9 @@ class DeskCheck {
 
 const address = process.argv[2];
 if (!URL.canParse(address)) throw new Error("Give the desk's address, such as https://harbour-ferry-lost.example");
-const failed = await new DeskCheck(new URL(address).origin).run();
+const failed = await new DeskCheck(new URL(address).origin).run().catch(error => {
+  console.log(`FAIL ${error.message}`);
+  return "Something";
+});
 console.log(failed ? `\n${failed} to fix.` : "\nThis desk is ready. Ask a caller, such as Lostline, to add its address.");
 process.exit(failed ? 1 : 0);

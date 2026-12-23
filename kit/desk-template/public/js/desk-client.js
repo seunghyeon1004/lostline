@@ -41,13 +41,13 @@ export class DeskClient {
     return body;
   }
 
-  /** The desk's public facts, with today's date (Port Calder keeps UTC). */
+  /** The desk's public facts, with today's date (days are counted in UTC). */
   static info() {
     const today = isoDay(new Date());
     return {
       desk: DESK.name,
       operator: DESK.operator,
-      city: "Port Calder (fictional demo city)",
+      city: DESK.city,
       today,
       today_readable: readableDay(today),
       hours: DESK.hours.text,

@@ -13,13 +13,14 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { hostedHere } from "../kit/site.mjs";
 
 const run = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const config = JSON.parse(await readFile(path.join(ROOT, "kit/desks.config.json"), "utf8"));
 const sites = [
   { key: "lostline", project: "lostline", dir: "build/prod/lostline", desk: false },
-  ...config.desks.map(d => ({ key: d.id, project: d.project, dir: `build/prod/desks/${d.project}`, desk: true })),
+  ...config.desks.filter(hostedHere).map(d => ({ key: d.id, project: d.project, dir: `build/prod/desks/${d.project}`, desk: true })),
 ];
 
 async function vercel(args, { cwd, input } = {}) {

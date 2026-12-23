@@ -65,7 +65,7 @@ test("The desk's own assistant searches, opens the form and refuses to post abro
   assert.match(await visitor.lastAnswer(), /claim form is open on this page/);
   await visitor.page.waitForSelector("#claim-panel #return-answer");
   await visitor.say("Can you post my item abroad?");
-  assert.match(await visitor.lastAnswer(), /cannot send items outside Port Calder/);
+  assert.match(await visitor.lastAnswer(), /No, not abroad\. No courier/);
   await claimIn(visitor.page, "brass whistle");
   await visitor.page.waitForSelector(".receipt .code");
   assert.deepEqual(visitor.errors, []);

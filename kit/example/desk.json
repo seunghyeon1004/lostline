@@ -8,6 +8,7 @@
   "name": "Harbour Ferry Lost Property",
   "short": "Ferry",
   "operator": "Harbour Ferry",
+  "city": "Port Calder (fictional)",
   "zones": ["Pier 1", "Pier 3", "On board"],
   "hours": { "days": [1, 2, 3, 4, 5, 6], "open": "07:00", "close": "20:00", "text": "Monday to Saturday, 07:00 to 20:00" },
   "holding_days": 60,

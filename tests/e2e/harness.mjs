@@ -99,10 +99,15 @@ export async function useOwnKey(context, decide = () => null) {
     if (decided?.status) return route.fulfill({ status: decided.status, headers: { ...headers, "retry-after": "0" }, json: { error: { message: "Injected by the test", code: decided.status } } });
     return route.fulfill({ headers: { ...headers, "content-type": "text/event-stream" }, body: toSse(decided || reply(body), "m1") });
   });
-  await context.addInitScript(([router, key]) => {
+  await saveKey(context, { router: ROUTER, key: KEY, model: "m1" });
+}
+
+/** Put a key in the browser's storage, as the page's AI model settings do. */
+export function saveKey(context, provider) {
+  return context.addInitScript(provider => {
     const updatedAt = new Date().toISOString();
-    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [{ id: "e2e", name: "E2E", key, model: "m1", router, runner: false, updatedAt }] }));
-  }, [ROUTER, KEY]);
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [{ id: "e2e", name: "E2E", runner: false, updatedAt, ...provider }] }));
+  }, provider);
 }
 
 /** Answer an item's question in the desk's form, then book its return. */

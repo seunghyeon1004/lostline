@@ -28,7 +28,7 @@ export function itemLabel({ colours, category }) {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Format a date as YYYY-MM-DD in UTC (Port Calder keeps UTC).
+ * Format a date as YYYY-MM-DD in UTC.
  *
  * :param date: A Date.
  * :return: The ISO day.
