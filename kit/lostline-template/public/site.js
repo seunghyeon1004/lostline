@@ -31,6 +31,8 @@ export class AssistantMount {
       });
       const engine = booted.engine;
       AssistantMount.engine = engine;
+      const { MessageClock } = await import("./js/message-clock.js");
+      AssistantMount.clock = new MessageClock(engine);
       AssistantMount.defaultConsent = engine.onConsent;
       engine.onConsent = AssistantMount.consent;
       booted.trace.addEventListener("event", event => {

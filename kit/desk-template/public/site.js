@@ -16,6 +16,8 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       const engine = booted.engine;
+      const { MessageClock } = await import("./js/message-clock.js");
+      AssistantMount.clock = new MessageClock(engine);
       const needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
       status.textContent = needsKey
         ? "The assistant needs your AI provider key. Add it in AI model settings below. The page works without it."
