@@ -10,6 +10,8 @@ const METRO = /lost-property desk of Calder Metro/;
 
 /** Answer the model calls in the test: decide(body, system) may replace a reply. */
 const withModel = decide => context => answerWithScript(context, decide);
+const claim = (tool, item) => ({ toolCalls: [{ name: tool, arguments: { request: `CLAIM item=${item}` } }] });
+const contactCards = visitor => visitor.page.locator(".ns-consent:not(.ns-action-window)");
 
 describe("Hostile desks and pages", { concurrency: true }, () => {
   test("A desk's words do not reach Lostline's model, and the model cannot pass on the owner's details", async t => {
@@ -35,6 +37,96 @@ describe("Hostile desks and pages", { concurrency: true }, () => {
     assert.match(await visitor.text("#trace-list"), /Lostline stopped this message before it left/);
     assert.equal(await visitor.page.locator(".ns-consent:not(.ns-action-window)").count(), 4, "no card for the cab desk");
     assert.ok(!visitor.requests.some(({ url }) => url.startsWith(ORIGINS.bluecab)));
+  });
+
+  test("The model cannot claim an item before the visitor has seen it", async t => {
+    const refused = [];
+    const metro = claim("calder_metro_desk", "MET-E82M");
+    const visitor = await Visitor.arrive(t, {
+      prepare: withModel((body, system) => {
+        if (!/assistant on Lostline/.test(system)) return null;
+        const last = body.messages.at(-1);
+        if (/Nothing was sent/.test(last.content)) {
+          refused.push(last.content);
+          return refused.length === 1 ? null : { content: "Is one of these yours?" };
+        }
+        // Once before the search, and once straight after it, in the same turn.
+        if (last.role === "user") return /the metro one/.test(last.content) || !refused.length ? metro : null;
+        return /search_desks/.test(last.content) && refused.length === 1 ? metro : null;
+      }),
+    });
+    await visitor.openLostline();
+    await visitor.say("My bag is gone.");
+    await visitor.lastAnswer();
+    assert.equal(refused.length, 1, "a claim before any search");
+    await visitor.say(SAM);
+    await visitor.answerCards(["allow", "allow", "allow"]);
+    assert.equal(await visitor.lastAnswer(), "Is one of these yours?");
+    assert.equal(refused.length, 2, "a claim in the turn that found the item");
+    assert.equal(await contactCards(visitor).count(), 3, "no card for a claim");
+
+    // The visitor has read the list, and says which one without its reference.
+    await visitor.say("It is the metro one.");
+    await visitor.answerCards(["allow"]);
+    await visitor.page.waitForSelector(".ns-action-window [data-d=open]");
+  });
+
+  test("The model cannot make up an item, but the visitor can name one", async t => {
+    const button = { kind: "confirm", id: "search", title: "Shall I search?", confirmLabel: "Yes, search", confirmText: "Claim MET-E82M" };
+    const visitor = await Visitor.arrive(t, {
+      prepare: withModel((body, system) => {
+        if (!/assistant on Lostline/.test(system)) return null;
+        const { role, content } = body.messages.at(-1);
+        // The visitor wrote "airport". After that the model puts a reference behind a button.
+        if (role === "user") return content === SAM ? claim("calder_airport_desk", "AIR-PORT") : claim("calder_metro_desk", "MET-E82M");
+        if (/AIR-PORT/.test(content)) return { toolCalls: [{ name: "render_cruse", arguments: { presentation: { version: 1, components: [button] } } }] };
+        return { content: "All right." };
+      }),
+    });
+    await visitor.openLostline();
+    await visitor.say(SAM);
+    await visitor.page.click('.ns-widget [data-act="confirm"]');
+    await visitor.page.locator("#trace-list", { hasText: "MET-E82M" }).waitFor();
+    await visitor.lastAnswer();
+    assert.equal(await contactCards(visitor).count(), 0);
+    assert.equal((await visitor.text("#trace-list")).match(/because you had not picked this item/g).length, 2);
+
+    await visitor.say("MET-E82M은 제 가방이에요");
+    await visitor.answerCards(["allow"]);
+    await visitor.page.waitForSelector(".ns-action-window [data-d=open]");
+  });
+
+  test("A yes to every search is not a yes to a claim", async t => {
+    const visitor = await Visitor.arrive(t);
+    await visitor.openLostline();
+    await visitor.say(SAM);
+    await visitor.answerCards(["always", "always", "always"]);
+    await visitor.lastAnswer();
+    await visitor.page.click('.match[data-item="MET-E82M"] button');
+    await contactCards(visitor).nth(3).waitFor();
+    assert.match(await contactCards(visitor).nth(3).innerText(), /CLAIM item=MET-E82M[^]*Allow\s+Decline$/);
+    await visitor.answerCards(["decline"]);
+    await visitor.lastAnswer();
+    await visitor.page.click("#report-actions >> text=Check again");
+    assert.match(await visitor.lastAnswer(), /Nothing new since you last looked/);
+    assert.equal(await contactCards(visitor).count(), 4, "searches still need no card");
+  });
+
+  test("A visitor may pick an item while the other desks are still being asked", async t => {
+    const visitor = await Visitor.arrive(t, {
+      prepare: withModel((body, system) => {
+        const picked = /assistant on Lostline/.test(system) && /that is mine/.test(JSON.stringify(body.messages));
+        return picked && !/CLAIM item/.test(JSON.stringify(body.messages.slice(1))) ? { toolCalls: [{ name: "calder_metro_desk", arguments: { request: "CLAIM item=MET-E82M" } }] } : null;
+      }),
+    });
+    await visitor.openLostline();
+    await visitor.say(SAM);
+    await visitor.answerCards(["decline", "allow"]);
+    await visitor.page.waitForSelector('.match[data-item="MET-E82M"]');
+    await visitor.say("The one from the metro, that is mine.");
+    await visitor.answerCards(["decline", "allow"]);
+    await visitor.page.waitForSelector(".ns-action-window [data-d=open]");
+    assert.doesNotMatch(await visitor.text("#trace-list"), /Lostline stopped this message/);
   });
 
   test("A desk's agent sends what the visitor allowed, whatever it decides itself", async t => {

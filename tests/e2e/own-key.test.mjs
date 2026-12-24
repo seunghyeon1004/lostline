@@ -41,6 +41,34 @@ describe("The visitor's own AI key", { concurrency: true }, () => {
     assert.ok(withKey.every(({ url }) => url.startsWith("https://llm.e2e.invalid/")));
   });
 
+  test("A yes ends with the report or the chat it was for", async t => {
+    let down = true;
+    const visitor = await Visitor.arrive(t, {
+      prepare: context => useOwnKey(context, body => {
+        const claims = /lost-property desk of/.test(JSON.stringify(body.messages[0])) && /CLAIM item=/.test(JSON.stringify(body.messages.at(-1)));
+        return claims && down ? { status: 401 } : null;
+      }),
+    });
+    await visitor.openLostline();
+    await visitor.say(SAM);
+    await visitor.answerCards(["allow", "allow", "allow"]);
+    await visitor.lastAnswer();
+    // The visitor says yes, and the provider fails before the desk's window opens. Twice.
+    const claimThis = '.match[data-item="MET-E82M"] button';
+    await visitor.page.click(claimThis);
+    await visitor.answerCards(["allow"]);
+    await visitor.lastAnswer();
+    await visitor.page.click("#ns-newchat");
+    await visitor.page.click(claimThis);
+    await visitor.answerCards(["allow"]);
+    await visitor.lastAnswer();
+    down = false;
+    await visitor.page.click("text=Forget my report");
+    await visitor.say("Claim MET-E82M");
+    await visitor.answerCards(["allow"]);
+    await visitor.page.waitForSelector(".ns-action-window [data-d=open]");
+  });
+
   test("Pressing an example twice sends it once", async t => {
     // With the visitor's own key, the runtime asks the provider for its models first.
     const visitor = await Visitor.arrive(t, { prepare: context => useOwnKey(context) });

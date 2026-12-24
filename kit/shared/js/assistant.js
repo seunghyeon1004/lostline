@@ -65,7 +65,11 @@ async function sayWhoAnswers(status, trace) {
     inUse.textContent = scripted ? "In use: a script, no AI model" : settings;
   };
   trace.addEventListener("event", ({ detail }) => {
-    if (detail.kind === "model_call" && detail.phase === "end" && detail.status === "ok") say(detail.mock);
+    if (detail.kind !== "model_call" || detail.phase !== "end" || detail.status !== "ok") return;
+    say(detail.mock);
+    // To the runtime a reply by the script is a routing error. Here it is the plan B, and the
+    // status line says so. The style sheet hides the badge for a script.
+    if (detail.mock) document.querySelector(".ns-llmbadge").className = "ns-llmbadge mock";
   });
   const scripted = await fetch(`${BASE}api/ai/v1/models`, { signal: AbortSignal.timeout(LOOKUP_MS) })
     .then(async reply => (await reply.json()).data[0].scripted)

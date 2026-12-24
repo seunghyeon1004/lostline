@@ -139,3 +139,16 @@ export function zonesFromWords(text, desks) {
   });
   return [...new Set(found)];
 }
+
+/**
+ * Whether some words name an item by its reference, such as MET-E82M. Any dash will do, and
+ * any capitals. Without the dash, "airport" would be the item AIR-PORT.
+ *
+ * :param text: The visitor's words.
+ * :param item: The reference.
+ */
+export function namesItem(text, item) {
+  const [letters, code] = item.split("-");
+  // Only Latin letters and digits can make it another word: Korean writes "MET-E82M은".
+  return new RegExp(`(?<![A-Z0-9])${letters}\\s?\\p{Pd}\\s?${code}(?![A-Z0-9])`, "iu").test((text || "").normalize("NFKC"));
+}

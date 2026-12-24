@@ -30,6 +30,11 @@ export class Board {
     parts.status.textContent = text;
   }
 
+  /** The references of the items on the page. */
+  get items() {
+    return [...this.list.querySelectorAll(".match")].map(row => row.dataset.item);
+  }
+
   /** Start over for a new report, or for none. */
   reset(report) {
     this.report = report;

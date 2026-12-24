@@ -69,6 +69,9 @@ check("the AI model wrote every reply, not the script", modelRequests.length && 
 check("no model request holds the proof, a name or a phone number", !modelRequests.some(({ body }) => /whistle/i.test(body) || Object.values(CONTACT).some(value => body.includes(value))));
 if (key) check("the key goes to its provider only", visitor.requests.every(({ url, body, headers }) => url.startsWith("https://openrouter.ai/") || !(url + body + JSON.stringify(headers)).includes(key)));
 else check("the browser needs no key", visitor.requests.every(({ headers }) => !headers.authorization));
+// What the model was told and what it did, to find the cause when a check fails. No headers, so no key.
+const chat = await visitor.page.locator("#ns-msgs").innerText().catch(() => "");
+const conversation = modelRequests.map(({ body }) => JSON.parse(body).messages);
 for (const done of cleanUp) await done();
 for (const server of servers) server.close();
 
@@ -77,5 +80,6 @@ const seconds = Math.round((Date.now() - started) / 1000);
 const folder = new URL(`../../test-results/real-${model.replace(/[^a-z0-9]+/gi, "-")}/`, import.meta.url);
 await mkdir(folder, { recursive: true });
 await writeFile(new URL("summary.json", folder), `${JSON.stringify({ model, env: ENV, site: ORIGINS.lostline, at: new Date().toISOString(), seconds, modelRequests: modelRequests.length, checks }, null, 2)}\n`);
+await writeFile(new URL("conversation.json", folder), `${JSON.stringify({ chat, conversation }, null, 2)}\n`);
 console.log(`\n${passed}/${checks.length} with ${model} in ${seconds} s. Saved in ${fileURLToPath(folder)}`);
 process.exit(passed === checks.length ? 0 : 1);

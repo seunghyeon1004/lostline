@@ -5,7 +5,8 @@
 import { checkedMatch, claimOutcome } from "./desk-answers.js";
 import { checkFiles, checkNetwork } from "./desk-limits.js";
 import { DESKS } from "./lostline-config.js";
-import { searchFor } from "./report.js";
+import { describeReport, searchFor } from "./report.js";
+import { namesItem } from "./words.js";
 
 // The time one desk's agent gets for its model calls.
 const PER_DESK_LIMIT_MS = 90_000;
@@ -33,6 +34,10 @@ export class DeskCalls {
     this.answeredAt = 0;
     // What a desk's agent may do in the call that the visitor just allowed: host -> {name, args}.
     this.allowed = new Map();
+    // The items that were on the page when the visitor wrote a message, and those that left it
+    // with a forgotten report. The chat still lists them, so they count from the next message.
+    this.shown = new Set();
+    this.forgotten = [];
 
     // Lostline's model can ask a desk for one thing only: a claim.
     this.requestConsent = engine.requestConsent.bind(engine);
@@ -44,6 +49,14 @@ export class DeskCalls {
     };
     const showCard = engine.onConsent;
     engine.onConsent = info => this.askVisitor(info, showCard);
+    const streamTurn = engine.streamTurn.bind(engine);
+    engine.streamTurn = (text, options) => {
+      // The runtime has just added this message to the chat. The words of a form or a button
+      // that the model made are the model's, also when the visitor sends them.
+      const message = [...document.querySelectorAll("#ns-msgs .ns-msg.user")].at(-1);
+      if (options?.interaction && message) message.dataset.from = "widget";
+      return streamTurn(text, options);
+    };
     const compile = engine._compile.bind(engine);
     engine._compile = async (base, manifest, entry, options) => {
       checkFiles(base, manifest, entry);
@@ -60,8 +73,15 @@ export class DeskCalls {
     };
     // The card that opens a desk's window comes from the runtime, some time after the yes.
     new MutationObserver(records => {
-      if (records.some(({ addedNodes }) => [...addedNodes].some(node => node.matches?.(".ns-action-window")))) focusCard();
+      const added = selector => records.some(({ addedNodes }) => [...addedNodes].some(node => node.matches?.(selector)));
+      if (added(".ns-action-window")) focusCard();
+      if (added(".ns-msg.user")) for (const item of [...page.board.items, ...this.forgotten]) this.shown.add(item);
     }).observe(document.querySelector("#ns-msgs"), { childList: true });
+    document.querySelector("#ns-newchat").addEventListener("click", () => {
+      this.shown.clear();
+      this.forgotten = [];
+      this.unfinished.clear();
+    });
     // The visitor agreed to this desk's address. A redirect would take them somewhere else.
     const fetchFile = window.fetch;
     window.fetch = (input, init) => {
@@ -77,28 +97,48 @@ export class DeskCalls {
     });
   }
 
+  /** The visitor drops their report, and with it what they said yes to for it. */
+  reportForgotten() {
+    this.forgotten.push(...this.page.board.items);
+    this.unfinished.clear();
+  }
+
   /**
    * The claim that a message from Lostline's model stands for. Any other message stops here,
-   * before a card is shown: the visitor's own words may have got into it.
+   * before a card is shown: the visitor's own words may have got into it. So does a claim
+   * for an item that the visitor cannot have chosen, because it was not on the page when
+   * they wrote and they did not name it. A model may pick one itself, or make one up.
    *
    * :return: {name, args}: the desk's action and its arguments.
    */
   claimFrom({ peerOrigin, requestText }) {
     const desk = DESKS.find(entry => entry.host === peerOrigin);
     const [, item] = (desk && new RegExp(`^CLAIM item=(${desk.prefix}-[A-Z2-9]{4})$`).exec(requestText)) || [];
-    if (item) return { name: "claim_item", args: { item_ref: item } };
-    this.panel.add("blocked", peerOrigin, `Lostline stopped this message before it left: "${requestText}"`);
-    throw new Error(desk
-      ? `Nothing was sent. A desk only gets "CLAIM item=ITEM_REF", here with a reference that starts with ${desk.prefix}-. To search, call website_search_desks.`
-      : "Nothing was sent. Lostline does not know that site.");
+    if (item && (this.shown.has(item) || visitorNamed(item))) return { name: "claim_item", args: { item_ref: item } };
+    this.panel.add("blocked", peerOrigin, `Lostline stopped this message before it left${item ? ", because you had not picked this item" : ""}: "${requestText}"`);
+    if (!desk) throw new Error("Nothing was sent. Lostline does not know that site.");
+    if (!item) throw new Error(`Nothing was sent. To find an item, call website_search_desks: it asks the desks. This desk itself only gets "CLAIM item=ITEM_REF", with a reference that starts with ${desk.prefix}-, for a match that the visitor says is theirs.`);
+    const { board, memory } = this.page;
+    const search = memory.report
+      ? `If they mean the saved report (${describeReport(memory.report)}), call website_check_again. If they lost something else, call website_search_desks.`
+      : "Call website_search_desks.";
+    throw new Error(`Nothing was sent. The visitor has not picked ${item}. ${board.items.length ? "List" : `${search} Then list`} the matches and ask which one is theirs.`);
   }
 
   /** Ask the visitor, and note what their yes allows the desk's agent to do. */
   async ask(action, info, composition) {
+    const { consent } = this.engine;
+    const always = consent.get(info.peerOrigin);
     this.allowed.delete(info.peerOrigin);
-    const decision = await this.requestConsent(info, composition);
-    if (decision === "allow") this.allowed.set(info.peerOrigin, action);
-    return decision;
+    // "Always allow" is a yes to searches. A claim has a card of its own.
+    if (action.name === "claim_item") consent.delete(info.peerOrigin);
+    try {
+      const decision = await this.requestConsent(info, composition);
+      if (decision === "allow") this.allowed.set(info.peerOrigin, action);
+      return decision;
+    } finally {
+      if (always) consent.set(info.peerOrigin, always);
+    }
   }
 
   /** Let a desk's agent open the desk's window. The model reads how it ended, in our words. */
@@ -140,6 +180,7 @@ export class DeskCalls {
     this.page.board.setStatus(info.peerOrigin, "asking", "Waiting for your OK");
     // Without a key of their own the visitor pays nothing, so the card names no price.
     const answer = showCard(this.engine.publisherFundedLLM ? { ...info, est: null } : info);
+    if (info.requestText.startsWith("CLAIM ")) newestCard()?.querySelector("[data-d=always]")?.remove();
     focusCard();
     const decision = await answer;
     this.answeredAt = Date.now();
@@ -216,9 +257,18 @@ export class DeskCalls {
   }
 }
 
+/** Whether the visitor wrote this item's reference in the chat. */
+function visitorNamed(item) {
+  return [...document.querySelectorAll("#ns-msgs .ns-msg.user:not([data-from=widget])")].some(({ textContent }) => namesItem(textContent, item));
+}
+
+function newestCard() {
+  return [...document.querySelectorAll("#ns-msgs .ns-consent")].at(-1);
+}
+
 /** Move the focus to a new card, unless the visitor is busy outside the chat. */
 function focusCard() {
-  const card = [...document.querySelectorAll("#ns-msgs .ns-consent")].at(-1);
+  const card = newestCard();
   const title = card?.querySelector(".ns-consent-title");
   if (!title) return;
   card.setAttribute("role", "group");

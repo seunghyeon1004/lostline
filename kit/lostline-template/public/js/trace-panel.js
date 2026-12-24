@@ -37,7 +37,7 @@ export class TracePanel {
       this.declined.add(peerOrigin);
       this.add("consent", peerOrigin, "You declined. Nothing was sent.");
     } else {
-      this.add("consent", peerOrigin, `${decision === "always" ? "You always allow this desk, until you load the page again" : "You allowed this once"}: "${requestText}"`);
+      this.add("consent", peerOrigin, `${decision === "always" ? "You always allow searches at this desk, until you load the page again" : "You allowed this once"}: "${requestText}"`);
     }
   }
 

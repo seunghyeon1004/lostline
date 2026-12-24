@@ -36,7 +36,7 @@ Five sites on five addresses. Each is an [agentic website](https://github.com/co
 | `/api/desk` | The desk's own server | Keeps the private list. Does the matching, checks answers, locks after three wrong ones, signs claim tokens and books returns |
 | `/api/ai` | Each site's own server | Lets Claude answer visitors who bring no AI key, within a daily budget. A script stands in when Claude cannot |
 
-A model reads what the visitor writes and talks to them. Everything that binds somebody is ordinary code: who is asked, what may be sent, whether an answer is right, whether a return is booked. A desk's agent comes from the desk's site, so Lostline does not trust it either: only what you saw on the card goes to the desk's server. [SECURITY.md](SECURITY.md) lists what could go wrong, what stops it, and the test that tries it.
+A model reads what the visitor writes and talks to them. Everything that binds somebody is ordinary code: who is asked, what may be sent, which item may be claimed, whether an answer is right, whether a return is booked. A desk's agent comes from the desk's site, so Lostline does not trust it either: only what you saw on the card goes to the desk's server. [SECURITY.md](SECURITY.md) lists what could go wrong, what stops it, and the test that tries it.
 
 ## Publish your own desk
 

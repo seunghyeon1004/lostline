@@ -157,6 +157,8 @@ class CallerScript {
   deskAnswer() {
     const { text } = this.result;
     if (/user declined/.test(text)) return say("You declined, so I did not contact that desk and nothing was sent.");
+    // The page stopped the claim, and its words are for a model.
+    if (/visitor has not picked/.test(text)) return say('I am not sure which item you mean, so I sent nothing. Press "Claim this" on its card. If you see no card, tell me what you lost.');
     return say(text || "The desk did not answer. Please try again, or open the desk's own page.");
   }
 }

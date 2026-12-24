@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { categoryFromWords, coloursFromWords, daysFromWords, routeFromWords, zonesFromWords } from "../../core/words.js";
+import { categoryFromWords, coloursFromWords, daysFromWords, namesItem, routeFromWords, zonesFromWords } from "../../core/words.js";
 
 const NOW = new Date("2026-12-11T10:30:00Z");
 const { desks } = JSON.parse(await readFile(new URL("../../kit/desks.config.json", import.meta.url), "utf8"));
@@ -42,4 +42,16 @@ test("days come out of plain words", () => {
     assert.deepEqual(daysFromWords(words, NOW), { lost_from: from, lost_to: to, understood: true }, words);
   }
   assert.deepEqual(daysFromWords("a while back", NOW), { lost_from: "2026-12-08", lost_to: "2026-12-11", understood: false });
+});
+
+test("an item is named by its reference, however the visitor writes it", () => {
+  for (const words of ["Claim MET-E82M", "met-e82m please", "It is MET - E82M.", "MET\u2011E82M, that one", "(MET\u2013E82M)", "MET-E82M은 제 가방이에요", "我的是MET-E82M", "ＭＥＴ－Ｅ８２Ｍ"]) {
+    assert.ok(namesItem(words, "MET-E82M"), words);
+  }
+  for (const words of ["", undefined, "The metro one", "MET-E82", "MET-E82MX", "CAMET-E82M", "MET, E82M", "MET-E83M", "AIR-E82M"]) {
+    assert.ok(!namesItem(words, "MET-E82M"), String(words));
+  }
+  // What a model may make of the route: AIR-PORT, STA-DIUM and CAB-FROM look like references.
+  const route = "I lost it in a cab from the airport to the stadium";
+  for (const item of ["AIR-PORT", "STA-DIUM", "CAB-FROM"]) assert.ok(!namesItem(route, item), item);
 });

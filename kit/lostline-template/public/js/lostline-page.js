@@ -22,6 +22,7 @@ export class LostlinePage {
     this.answered = null;
     this.summary = document.querySelector("#report-summary");
     document.querySelector("#report-actions").append(messageButton("Check again", "Check again"), forgetButton("Forget my report", () => {
+      this.calls?.reportForgotten();
       this.memory.forgetReport();
       this.answered = null;
       this.board.reset(null);

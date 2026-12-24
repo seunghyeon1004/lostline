@@ -79,6 +79,7 @@ describe("Sam's search", { concurrency: true }, () => {
       await visitor.lastAnswer();
       assert.match(await visitor.text("#assistant-status"), /^Ready\. A script answers for now, not the AI model/);
       assert.equal(await visitor.page.locator("#ns-in-use").textContent(), "In use: a script, no AI model");
+      assert.equal(await visitor.page.locator(".ns-llmbadge").isVisible(), false, "a reply by the script is not an error");
       assert.equal(await visitor.text("#model-route"), route);
     }
     const cards = visitor.requests.at(-1).body.match(/card_for_this_report[^a-z]+[a-z_]+/g).map(card => card.replace(/.*[^a-z_]/, ""));

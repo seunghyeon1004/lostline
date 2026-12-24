@@ -41,6 +41,13 @@ test("a claim goes to the desk the reference belongs to, and says nothing else",
   assert.match(next(LOSTLINE, ["user", "hello"]).content, /I am a scripted demo, not an AI model/);
 });
 
+test("a claim that the page stopped is explained in the visitor's words", () => {
+  const stopped = "Error from tool 'calder_metro_desk': Nothing was sent. The visitor has not picked MET-E82M. Call website_search_desks. Then list the matches and ask which one is theirs.";
+  const { content } = next(LOSTLINE, ["user", "Claim MET-E82M"], { ran: "calder_metro_desk", gave: stopped });
+  assert.match(content, /^I am not sure which item you mean, so I sent nothing/);
+  assert.doesNotMatch(content, /website_|MET-/);
+});
+
 test("only new items are called new", () => {
   const again = result => next(LOSTLINE, ["user", "check again"], { ran: "website_check_again", gave: { status: "succeeded", result } }).content;
   assert.match(again(found), /^New since you last looked:/);
